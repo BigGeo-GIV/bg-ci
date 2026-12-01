@@ -24,7 +24,6 @@ jobs:
       actions: read
       id-token: write
     with:
-      workflow_file: claude-review-caller.yml
       extra_instructions: |
         - **CI/workflow correctness**: GitHub Actions expression and YAML pitfalls,
           script injection from untrusted event fields, overly broad `permissions`,

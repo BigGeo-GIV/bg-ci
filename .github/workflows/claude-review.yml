@@ -9,7 +9,6 @@ name: Claude PR Review
 #     (quoted: an unquoted ` #` starts a YAML comment and truncates the name).
 #     GitHub ignores `run-name` in reusable workflows, and the in-flight guard
 #     below matches runs by that name.
-#   - pass its own file name as `workflow_file` if it is not `claude-review.yml`.
 #   - grant the job permissions listed on `review-with-tracking` below (a called
 #     workflow cannot get more than its caller grants).
 #   - pass the ANTHROPIC_API_KEY secret (or use `secrets: inherit`).
@@ -19,11 +18,6 @@ name: Claude PR Review
 on:
   workflow_call:
     inputs:
-      workflow_file:
-        description: File name of the caller workflow, used to find in-flight reviews for the same PR.
-        required: false
-        default: claude-review.yml
-        type: string
       extra_instructions:
         description: Repo-specific review focus areas appended to the prompt.
         required: false
@@ -76,12 +70,16 @@ jobs:
         id: guard
         env:
           GH_TOKEN: ${{ github.token }}
-          WORKFLOW_FILE: ${{ inputs.workflow_file }}
+          # In a called workflow this is the CALLER's workflow, e.g.
+          # "org/repo/.github/workflows/claude-review.yml@refs/heads/develop".
+          WORKFLOW_REF: ${{ github.workflow_ref }}
           # Must match the caller's `run-name` exactly (see header comment).
           RUN_NAME: "Claude PR Review - PR #${{ github.event.pull_request.number || github.event.issue.number }}"
         run: |
+          workflow_file="${WORKFLOW_REF%%@*}"
+          workflow_file="${workflow_file##*/}"
           inflight=$(gh api \
-            "/repos/${GITHUB_REPOSITORY}/actions/workflows/${WORKFLOW_FILE}/runs?per_page=100" \
+            "/repos/${GITHUB_REPOSITORY}/actions/workflows/${workflow_file}/runs?per_page=100" \
             --jq "[.workflow_runs[]
                    | select(.id < ${GITHUB_RUN_ID}
                             and .display_title == env.RUN_NAME
