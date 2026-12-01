@@ -1,0 +1,36 @@
+name: Claude PR Review (bg-ci)
+
+# bg-ci's own caller for the reusable claude-review.yml. Comment
+# `@claudeReview` (optionally `model:fable|opus|sonnet`) on a PR to start a review.
+
+on:
+  pull_request_review:
+    types: [submitted]
+  pull_request_review_comment:
+    types: [created]
+  issue_comment:
+    types: [created]
+
+# Must be quoted and must match the RUN_NAME in claude-review.yml exactly.
+run-name: "Claude PR Review - PR #${{ github.event.pull_request.number || github.event.issue.number }}"
+
+jobs:
+  review:
+    uses: ./.github/workflows/claude-review.yml
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      actions: read
+      id-token: write
+    with:
+      workflow_file: claude-review-caller.yml
+      extra_instructions: |
+        - **CI/workflow correctness**: GitHub Actions expression and YAML pitfalls,
+          script injection from untrusted event fields, overly broad `permissions`,
+          unpinned or outdated action versions, cache key mistakes, and matrix/OS
+          differences (Linux, macOS, Windows). These workflows are called by
+          downstream repos via `workflow_call`, so also flag breaking changes to
+          inputs, secrets, or outputs.
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
