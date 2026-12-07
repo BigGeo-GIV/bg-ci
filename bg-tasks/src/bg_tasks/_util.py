@@ -26,10 +26,10 @@ class Settings:
     build_dir: str = "build"
     # Conan build_type when neither --buildtype nor the preset's CMAKE_BUILD_TYPE give one.
     build_type: str = "RelWithDebInfo"
-    # Directory CMake is run in (earthquack: "duckdb").
+    # Directory CMake is run in, for a repo whose CMake project is in a subdirectory.
     cmake_source_dir: str = "."
     # Presets file to stage as <cmake_source_dir>/CMakePresets.json while CMake runs
-    # (earthquack: "DuckDBPresets.json").
+    # (when the repo keeps its presets under another name).
     presets_file: str | None = None
     conan_config_url: str = "https://github.com/BigGeo-GIV/bg-conan.git"
     # Branch or tag of conan_config_url to install; None installs its default branch.
