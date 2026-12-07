@@ -138,8 +138,9 @@ keep working.
 ## Settings
 
 Set per repo through `bg_tasks.namespace(**settings)`, or per machine through an `invoke.yaml`
-`bg:` section or `INVOKE_BG_<NAME>` environment variables. Defaults are in
-`bg_tasks.DEFAULTS` (`src/bg_tasks/_util.py`), each with a comment. The most used:
+`bg:` section or `INVOKE_BG_<NAME>` environment variables. The settings and their defaults
+are the fields of the `bg_tasks.Settings` dataclass (`src/bg_tasks/_util.py`), each with a
+comment. The most used:
 
 | Setting | Default | |
 |---|---|---|

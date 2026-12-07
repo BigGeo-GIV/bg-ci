@@ -1,52 +1,65 @@
 """Settings lookup and command helpers shared by every task module."""
 
-import copy
 import os
 import platform
 import shlex
 import subprocess
-from types import SimpleNamespace
+from dataclasses import asdict, dataclass, field, fields
 
 from invoke.exceptions import Exit
 
-# Every setting a repo can override, through bg_tasks.namespace(**settings), an invoke.yaml
-# `bg:` section, or INVOKE_BG_<NAME> environment variables.
-DEFAULTS = {
+
+@dataclass
+class Settings:
+    """Every setting a repo can override, through bg_tasks.namespace(**settings), an invoke.yaml
+    `bg:` section, or INVOKE_BG_<NAME> environment variables. The defaults are the field values.
+    """
+
     # Repo root that commands run in and relative paths resolve against. namespace(__file__)
     # sets it to the directory of tasks.py; unset, it is the current directory.
-    "root": None,
+    root: str | None = None
     # Default CMake preset per platform.system().
-    "presets": {"Linux": "dev-unix", "Darwin": "dev-unix", "Windows": "dev-win64"},
+    presets: dict[str, str] = field(
+        default_factory=lambda: {"Linux": "dev-unix", "Darwin": "dev-unix", "Windows": "dev-win64"}
+    )
     # Directory holding the CMake binary dirs (build/<preset>, or the binary dir itself in CI).
-    "build_dir": "build",
+    build_dir: str = "build"
     # Conan build_type when neither --buildtype nor the preset's CMAKE_BUILD_TYPE give one.
-    "build_type": "RelWithDebInfo",
+    build_type: str = "RelWithDebInfo"
     # Directory CMake is run in (earthquack: "duckdb").
-    "cmake_source_dir": ".",
+    cmake_source_dir: str = "."
     # Presets file to stage as <cmake_source_dir>/CMakePresets.json while CMake runs
     # (earthquack: "DuckDBPresets.json").
-    "presets_file": None,
-    "conan_config_url": "https://github.com/BigGeo-GIV/bg-conan.git",
+    presets_file: str | None = None
+    conan_config_url: str = "https://github.com/BigGeo-GIV/bg-conan.git"
     # Branch or tag of conan_config_url to install; None installs its default branch.
-    "conan_config_ref": None,
+    conan_config_ref: str | None = None
     # Conan profile name or path; a dict maps platform.system() to one.
-    "conan_profile": "bg-profile",
+    conan_profile: str | dict[str, str] | None = "bg-profile"
     # conan install --output-folder; may use {preset}. None keeps the conanfile layout.
-    "conan_output_folder": None,
+    conan_output_folder: str | None = None
     # File to write conan install's JSON graph to; may use {preset}. None writes none.
-    "conan_graph_file": None,
-    "conan_update": True,
+    conan_graph_file: str | None = None
+    conan_update: bool = True
     # Local Conan folder removed by conanclean.
-    "conan_dir": "conan",
+    conan_dir: str = "conan"
     # ctest -R filter for the default (pre-checkin) suite.
-    "test_pre_regex": "pre",
-    "test_timeout": 3600,
-    "test_parallel": True,
+    test_pre_regex: str = "pre"
+    test_timeout: int = 3600
+    test_parallel: bool = True
     # tidy: ref whose merge-base with HEAD is the default --base, and the files it checks.
-    "tidy_base": "origin/HEAD",
-    "tidy_globs": ["*.cpp", "*.hpp"],
-    "docs_dir": "docs",
-}
+    tidy_base: str = "origin/HEAD"
+    tidy_globs: list[str] = field(default_factory=lambda: ["*.cpp", "*.hpp"])
+    docs_dir: str = "docs"
+
+    @classmethod
+    def names(cls):
+        return {f.name for f in fields(cls)}
+
+    @property
+    def default_preset(self):
+        return self.presets.get(platform.system())
+
 
 IS_WINDOWS = platform.system() == "Windows"
 
@@ -61,18 +74,20 @@ def _plain(value):
 
 
 def settings(c):
-    """The bg settings for this context: DEFAULTS overlaid with the `bg` config section."""
-    merged = copy.deepcopy(DEFAULTS)
-    for key, value in _plain(c.config.get("bg") or {}).items():
-        if isinstance(merged.get(key), dict) and isinstance(value, dict):
-            merged[key].update(value)
-        else:
-            merged[key] = value
-    s = SimpleNamespace(**merged)
+    """The Settings for this context: the defaults overlaid with the `bg` config section."""
+    overrides = _plain(c.config.get("bg") or {})
+    unknown = set(overrides) - Settings.names()
+    if unknown:
+        raise Exit(f"Unknown bg settings: {', '.join(sorted(unknown))}")
+    merged = asdict(Settings())
+    for key, value in overrides.items():
+        if isinstance(merged[key], dict) and isinstance(value, dict):
+            value = {**merged[key], **value}
+        merged[key] = value
+    s = Settings(**merged)
     s.root = os.path.abspath(s.root or os.getcwd())
     if isinstance(s.conan_profile, dict):
         s.conan_profile = s.conan_profile.get(platform.system())
-    s.default_preset = s.presets.get(platform.system())
     return s
 
 

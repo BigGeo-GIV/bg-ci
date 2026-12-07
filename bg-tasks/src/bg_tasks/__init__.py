@@ -10,13 +10,14 @@ A repo's tasks.py:
 """
 
 import os
+from dataclasses import asdict
 
 from invoke import Collection
 
 from . import _util, cmake, extras, presets
-from ._util import DEFAULTS
+from ._util import Settings
 
-__all__ = ["CORE_TASKS", "DEFAULTS", "build_dir", "cmake", "extras", "namespace", "presets", "run"]
+__all__ = ["CORE_TASKS", "Settings", "build_dir", "cmake", "extras", "namespace", "presets", "run"]
 
 CORE_TASKS = (
     cmake.setup,
@@ -38,9 +39,9 @@ def namespace(tasks_file=None, *, exclude=(), **settings):
     tasks_file: pass __file__ from tasks.py so commands run from the repo root wherever
         `inv` is started.
     exclude: names of core tasks to leave out, e.g. to add a replacement with the same name.
-    settings: overrides for bg_tasks.DEFAULTS.
+    settings: overrides for the fields of bg_tasks.Settings.
     """
-    unknown = set(settings) - set(DEFAULTS)
+    unknown = set(settings) - Settings.names()
     if unknown:
         raise TypeError(f"Unknown bg_tasks settings: {', '.join(sorted(unknown))}")
     not_core = set(exclude) - {t.name for t in CORE_TASKS}
@@ -55,7 +56,7 @@ def namespace(tasks_file=None, *, exclude=(), **settings):
             ns.add_task(t)
     # Register every setting, not just the overrides: invoke only reads INVOKE_BG_<NAME>
     # environment variables for keys the config already has.
-    ns.configure({"bg": {**DEFAULTS, **settings}})
+    ns.configure({"bg": {**asdict(Settings()), **settings}})
     return ns
 
 
