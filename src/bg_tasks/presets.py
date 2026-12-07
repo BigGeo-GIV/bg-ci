@@ -36,7 +36,8 @@ def load(s):
         with open(file) as f:
             data = json.load(f)
         for include in data.get("include", []):
-            visit(os.path.join(base_dir, include), os.path.dirname(os.path.join(base_dir, include)))
+            path = os.path.join(base_dir, include)
+            visit(path, os.path.dirname(path))
         for kind in found:
             for preset in data.get(f"{kind}Presets", []):
                 found[kind].setdefault(preset["name"], preset)
@@ -47,15 +48,16 @@ def load(s):
 
 
 def _configure_preset(presets, name):
+    """The configure preset `name` is, or the one build preset `name` points at."""
     if name in presets["configure"]:
         return name
-    build = presets["build"].get(name)
-    return build.get("configurePreset") if build else None
+    return presets["build"].get(name, {}).get("configurePreset")
 
 
 def _lookup(presets, name, getter, _seen=None):
     """First value getter finds on preset `name`, then its inherits in order, depth-first."""
-    _seen = _seen or set()
+    if _seen is None:
+        _seen = set()
     preset = presets["configure"].get(name)
     if preset is None or name in _seen:
         return None

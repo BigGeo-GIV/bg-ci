@@ -43,9 +43,9 @@ def namespace(tasks_file=None, *, exclude=(), **settings):
     unknown = set(settings) - set(DEFAULTS)
     if unknown:
         raise TypeError(f"Unknown bg_tasks settings: {', '.join(sorted(unknown))}")
-    names = {t.name for t in CORE_TASKS}
-    if set(exclude) - names:
-        raise TypeError(f"Not core tasks: {', '.join(sorted(set(exclude) - names))}")
+    not_core = set(exclude) - {t.name for t in CORE_TASKS}
+    if not_core:
+        raise TypeError(f"Not core tasks: {', '.join(sorted(not_core))}")
     if tasks_file is not None:
         settings["root"] = os.path.dirname(os.path.abspath(tasks_file))
 
@@ -64,7 +64,7 @@ def build_dir(c, preset=None):
 
     For a repo's own tasks, e.g. a test runner that is not CTest.
     """
-    return cmake.find_build_dir(c, _util.settings(c), preset)
+    return cmake.find_build_dir(_util.settings(c), preset)
 
 
 def run(c, command, cwd=None, **kwargs):

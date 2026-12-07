@@ -10,14 +10,25 @@ from . import _util, presets
 from ._util import quote
 
 
-def find_build_dir(c, s, preset=None):
+def _preset_dir(s, preset):
+    """The preset's binaryDir, or build_dir/<preset> when the preset does not give one."""
+    return presets.binary_dir(s, preset) or _util.path(s, s.build_dir, preset)
+
+
+def _run_cmake(c, s, command):
+    """Run a cmake command in cmake_source_dir, with presets_file staged."""
+    with presets.staged(c, s):
+        _util.run(c, s, command, cwd=_util.path(s, s.cmake_source_dir))
+
+
+def find_build_dir(s, preset=None):
     """The CMake binary dir to test: the preset's, or the only configured one under build_dir.
 
     CI presets put the binary dir straight at build_dir; locally each preset has its own
     subdirectory. With several configured and no --preset, the default preset's dir wins.
     """
     if preset:
-        found = presets.binary_dir(s, preset) or _util.path(s, s.build_dir, preset)
+        found = _preset_dir(s, preset)
         if not os.path.isdir(found):
             raise Exit(f"{found} does not exist; build preset {preset} first.")
         return found
@@ -34,9 +45,7 @@ def find_build_dir(c, s, preset=None):
         return configured[0]
     if not configured:
         raise Exit(f"No configured build under {base}; run 'inv config' and 'inv build' first.")
-    default = s.default_preset and (
-        presets.binary_dir(s, s.default_preset) or _util.path(s, s.build_dir, s.default_preset)
-    )
+    default = s.default_preset and _preset_dir(s, s.default_preset)
     if default in configured:
         return default
     names = ", ".join(os.path.basename(d) for d in configured)
@@ -75,9 +84,8 @@ def deps(c, preset=None, buildtype=None, profile=None, force=None):
     profile = profile or s.conan_profile
 
     parts = ["conan install .", f"-s build_type={quote(buildtype)}", "-b missing"]
-    for pattern in (force or "").split(","):
-        if pattern.strip():
-            parts.append(f"-b {quote(pattern.strip())}")
+    patterns = (p.strip() for p in (force or "").split(","))
+    parts += [f"-b {quote(p)}" for p in patterns if p]
     if s.conan_update:
         parts.append("--update")
     parts.append(f"-pr:a={quote(profile)}")
@@ -106,8 +114,7 @@ def config(c, preset=None, ninja=True, install_path=None):
         command += " -G Ninja"
     if install_path:
         command += f" -DCMAKE_INSTALL_PREFIX={quote(os.path.abspath(install_path))}"
-    with presets.staged(c, s):
-        _util.run(c, s, command, cwd=_util.path(s, s.cmake_source_dir))
+    _run_cmake(c, s, command)
 
 
 @task(
@@ -124,8 +131,7 @@ def build(c, preset=None, cpus=None, target=None):
     command = f"cmake --build --preset={quote(_util.preset_or_default(s, preset))} --parallel {cpus}"
     if target:
         command += f" --target {quote(target)}"
-    with presets.staged(c, s):
-        _util.run(c, s, command, cwd=_util.path(s, s.cmake_source_dir))
+    _run_cmake(c, s, command)
 
 
 @task(
@@ -159,7 +165,7 @@ def test(c, preset=None, extended=False, regex=None, exclude=None):
         raise Exit("--extended runs every test; it cannot be combined with --regex.")
     s = _util.settings(c)
     command = (
-        f"ctest --test-dir {quote(find_build_dir(c, s, preset))} "
+        f"ctest --test-dir {quote(find_build_dir(s, preset))} "
         f"--output-on-failure --timeout {s.test_timeout}"
     )
     if s.test_parallel:
@@ -183,7 +189,7 @@ def test(c, preset=None, extended=False, regex=None, exclude=None):
 def tidy(c, preset=None, base=None, fix=False):
     """Run clang-tidy on the C++ lines changed since base, failing on any diagnostic in them."""
     s = _util.settings(c)
-    build_dir = find_build_dir(c, s, preset)
+    build_dir = find_build_dir(s, preset)
     if not os.path.isfile(os.path.join(build_dir, "compile_commands.json")):
         raise Exit(f"{build_dir}/compile_commands.json not found; run 'inv config' first.")
     if base is None:
@@ -222,18 +228,11 @@ def clean(c, preset=None):
     """Remove the build directory and stray CMake files."""
     s = _util.settings(c)
     if preset:
-        target = presets.binary_dir(s, preset) or _util.path(s, s.build_dir, preset)
-        _util.cmake_e(c, s, "rm", "-rf", target)
-        return
-    _util.cmake_e(
-        c,
-        s,
-        "rm",
-        "-rf",
-        _util.path(s, s.build_dir),
-        _util.path(s, "CMakeCache.txt"),
-        _util.path(s, "DartConfiguration.tcl"),
-    )
+        targets = [_preset_dir(s, preset)]
+    else:
+        names = (s.build_dir, "CMakeCache.txt", "DartConfiguration.tcl")
+        targets = [_util.path(s, name) for name in names]
+    _util.cmake_e(c, s, "rm", "-rf", *targets)
 
 
 @task
