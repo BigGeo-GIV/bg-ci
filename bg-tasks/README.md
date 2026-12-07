@@ -7,11 +7,12 @@ its settings and its own extra tasks.
 
 ## Using it in a repo
 
-Add the dependency to the repo's dev group (until it is published, as a git dependency):
+The package lives in the `bg-tasks/` directory of bg-ci. Add it to the repo's dev group as a
+git dependency (until it is published):
 
 ```toml
 [tool.poetry.group.dev.dependencies]
-bg-tasks = { git = "https://github.com/BigGeo-GIV/bg-tasks.git", tag = "v0.1.0" }
+bg-tasks = { git = "https://github.com/BigGeo-GIV/bg-ci.git", subdirectory = "bg-tasks", branch = "v4.x" }
 ```
 
 Then `tasks.py` becomes:
@@ -180,7 +181,8 @@ These are the behaviour changes a repo picks up when it switches:
 
 ## Development
 
+From this directory:
+
 ```sh
 uv sync
-uv run pytest
 ```
