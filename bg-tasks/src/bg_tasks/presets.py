@@ -38,9 +38,9 @@ def load(s):
         for include in data.get("include", []):
             path = os.path.join(base_dir, include)
             visit(path, os.path.dirname(path))
-        for kind in found:
+        for kind, by_name in found.items():
             for preset in data.get(f"{kind}Presets", []):
-                found[kind].setdefault(preset["name"], preset)
+                by_name.setdefault(preset["name"], preset)
 
     for file, base_dir in _entry_files(s):
         visit(file, base_dir)
