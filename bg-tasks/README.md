@@ -65,33 +65,6 @@ ns.add_task(test)
 
 A repo's own task that needs the Conan install can call `bg_tasks.cmake.deps(c, ...)` directly.
 
-## Tasks
-
-| Task | What it does |
-|---|---|
-| `setup [--ref]` | `conan config install` the bg-conan config, optionally a branch or tag of it |
-| `deps [--preset] [--buildtype] [--profile] [--force]` | `conan install`; the build type comes from the preset's `CMAKE_BUILD_TYPE` unless `--buildtype` is given |
-| `config [--preset] [--no-ninja] [--install-path]` | `cmake --preset` |
-| `build [--preset] [--cpus] [--target]` | `cmake --build --preset` |
-| `fullbuild [--preset] ...` | `deps`, `config` and `build` for one preset; stops at the first step that fails |
-| `test [--preset] [--extended] [--regex] [--exclude]` | `ctest` on the pre-checkin suite (`-R pre`); `--regex` replaces that filter |
-| `clean [--preset]` | Removes `build/` (or one preset's build) and stray `CMakeCache.txt`/`DartConfiguration.tcl` |
-| `conanclean` | Removes `conan/` |
-| `cleanall` | `clean` and `conanclean` |
-| `tidy [--preset] [--base] [--fix]` | clang-tidy on the C++ lines changed since `--base` (default: merge-base with `tidy_base`, `origin/HEAD`) |
-| `extras.docs` | `poxy docs` |
-
-`test`, `tidy` and `bg_tasks.build_dir` use `build/<preset>`. Without `--preset` they use
-`build/` itself if it is configured (CI presets build there), or else the only configured build
-under it; with several, pass `--preset`.
-
-Every change to files, including `clean` and the presets staging, is a command run through
-`c.run` (`cmake -E rm`, `cmake -E copy`, ...), so invoke's own `inv --dry <task>` prints all of
-it and changes nothing. Keep it that way in new tasks: change files with commands, not Python.
-
-bg-ci's shared workflow runs `setup`, `deps --buildtype`, `config --no-ninja --preset`,
-`build --preset` and `test [--extended]` without a preset. Keep those working.
-
 ## Settings
 
 Set per repo through `bg_tasks.namespace(**settings)`, or per machine through an `invoke.yaml`

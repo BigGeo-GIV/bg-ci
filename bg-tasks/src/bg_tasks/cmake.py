@@ -1,4 +1,13 @@
-"""The standard Conan + CMake tasks: setup, deps, config, build, fullbuild, test, tidy, clean."""
+"""The standard Conan + CMake tasks: setup, deps, config, build, fullbuild, test, tidy, clean.
+
+When changing them:
+
+- Change files only with commands run through c.run (_util.cmake_e: `cmake -E rm`,
+  `cmake -E copy`, ...), never from Python, so `inv --dry <task>` prints every change and
+  makes none.
+- bg-ci's shared workflow runs `setup`, `deps --buildtype`, `config --no-ninja --preset`,
+  `build --preset` and `test [--extended]` without a preset. Keep those working.
+"""
 
 import multiprocessing
 import os
@@ -42,7 +51,11 @@ def find_build_dir(s, preset=None):
 
 @task(help={"ref": "Branch or tag of the bg-conan config to install (default: its default branch)"})
 def setup(c, ref=None):
-    """Install the shared BigGeo Conan config, which defines the bg-conan remote and bg-profile."""
+    """Install the shared BigGeo Conan config, which defines the bg-conan remote and bg-profile.
+
+    Runs `conan config install` on the bg-conan repo (the conan_config_url setting), at --ref or
+    the conan_config_ref setting if either is given.
+    """
     s = _util.settings(c)
     ref = ref or s.conan_config_ref
     command = f"conan config install {quote(s.conan_config_url)} -t git"
@@ -61,7 +74,11 @@ def setup(c, ref=None):
     }
 )
 def deps(c, preset=None, buildtype=None, profile=None, force=None):
-    """Install Conan dependencies for a preset's build type."""
+    """Install Conan dependencies for a preset's build type.
+
+    Runs `conan install`. The build type is --buildtype if given, else the preset's
+    CMAKE_BUILD_TYPE, else the build_type setting.
+    """
     s = _util.settings(c)
     preset = _util.preset_or_default(s, preset)
     if buildtype is None:
@@ -95,7 +112,7 @@ def deps(c, preset=None, buildtype=None, profile=None, force=None):
     }
 )
 def config(c, preset=None, ninja=True, install_path=None):
-    """Configure the project with CMake."""
+    """Configure the project with CMake (`cmake --preset`)."""
     s = _util.settings(c)
     command = f"cmake --preset={quote(_util.preset_or_default(s, preset))}"
     if ninja:
@@ -113,7 +130,7 @@ def config(c, preset=None, ninja=True, install_path=None):
     }
 )
 def build(c, preset=None, cpus=None, target=None):
-    """Build the configured project."""
+    """Build the configured project (`cmake --build --preset`)."""
     s = _util.settings(c)
     cpus = int(cpus) if cpus else multiprocessing.cpu_count()
     command = f"cmake --build --preset={quote(_util.preset_or_default(s, preset))} --parallel {cpus}"
@@ -133,7 +150,7 @@ def build(c, preset=None, cpus=None, target=None):
     }
 )
 def fullbuild(c, preset=None, buildtype=None, profile=None, ninja=True, cpus=None, target=None):
-    """Full build: deps, config and build for one preset."""
+    """Full build: deps, config and build for one preset, stopping at the first that fails."""
     deps(c, preset=preset, buildtype=buildtype, profile=profile)
     config(c, preset=preset, ninja=ninja)
     build(c, preset=preset, cpus=cpus, target=target)
@@ -141,14 +158,18 @@ def fullbuild(c, preset=None, buildtype=None, profile=None, ninja=True, cpus=Non
 
 @task(
     help={
-        "preset": "Preset whose build to test (default: the only configured build)",
+        "preset": "Test build/<preset> (default: build/ if it is configured, as in CI, else "
+        "the only configured build under it)",
         "extended": "Run every test instead of the pre-checkin suite",
         "regex": "Run only tests matching this regex (ctest -R); replaces the pre-checkin filter",
         "exclude": "Skip tests matching this regex (ctest -E)",
     }
 )
 def test(c, preset=None, extended=False, regex=None, exclude=None):
-    """Run the tests with CTest (the pre-checkin suite by default)."""
+    """Run the tests with CTest (the pre-checkin suite by default).
+
+    The pre-checkin suite is the tests whose names match the test_pre_regex setting (`pre`).
+    """
     if extended and regex is not None:
         raise Exit("--extended runs every test; it cannot be combined with --regex.")
     s = _util.settings(c)
@@ -169,8 +190,10 @@ def test(c, preset=None, extended=False, regex=None, exclude=None):
 
 @task(
     help={
-        "preset": "Preset whose compile_commands.json to use (default: the only configured build)",
-        "base": "Commit to diff against (default: merge-base of HEAD and the tidy_base setting)",
+        "preset": "Use build/<preset>'s compile_commands.json (default: build/ if it is "
+        "configured, else the only configured build under it)",
+        "base": "Commit to diff against (default: merge-base of HEAD and the tidy_base "
+        "setting, origin/HEAD)",
         "fix": "Apply clang-tidy's fixes in place, then clang-format the changed files",
     }
 )
@@ -213,7 +236,7 @@ def tidy(c, preset=None, base=None, fix=False):
 
 @task(help={"preset": "Remove only this preset's build (default: the whole build dir)"})
 def clean(c, preset=None):
-    """Remove the build directory and stray CMake files."""
+    """Remove the build directory and any stray CMakeCache.txt or DartConfiguration.tcl."""
     s = _util.settings(c)
     if preset:
         targets = [_util.path(s, s.build_dir, preset)]
@@ -225,7 +248,7 @@ def clean(c, preset=None):
 
 @task
 def conanclean(c):
-    """Remove the local Conan folder."""
+    """Remove the local Conan folder (the conan_dir setting, conan/)."""
     s = _util.settings(c)
     _util.cmake_e(c, s, "rm", "-rf", _util.path(s, s.conan_dir))
 

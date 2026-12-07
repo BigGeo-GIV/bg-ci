@@ -8,6 +8,6 @@ from ._util import quote
 
 @task
 def docs(c):
-    """Build the C++ documentation with poxy."""
+    """Build the C++ documentation with poxy (`poxy docs`, the docs_dir setting)."""
     s = _util.settings(c)
     _util.run(c, s, f"poxy {quote(s.docs_dir)}")
