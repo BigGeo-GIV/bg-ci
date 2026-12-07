@@ -64,18 +64,9 @@ class Settings:
 IS_WINDOWS = platform.system() == "Windows"
 
 
-def _plain(value):
-    """Turn invoke DataProxy values into plain dicts/lists."""
-    if hasattr(value, "items"):
-        return {k: _plain(v) for k, v in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_plain(v) for v in value]
-    return value
-
-
 def settings(c):
     """The Settings for this context: the defaults overlaid with the `bg` config section."""
-    overrides = _plain(c.config.get("bg") or {})
+    overrides = c.config.get("bg") or {}
     unknown = set(overrides) - Settings.names()
     if unknown:
         raise Exit(f"Unknown bg settings: {', '.join(sorted(unknown))}")
