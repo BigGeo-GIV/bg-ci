@@ -85,26 +85,6 @@ def build_type(s, preset):
     return _lookup(presets, name, get) if name else None
 
 
-def binary_dir(s, preset):
-    """Absolute binaryDir of a configure (or build) preset, or None if it cannot be resolved."""
-    presets = load(s)
-    name = _configure_preset(presets, preset)
-    raw = _lookup(presets, name, lambda p: p.get("binaryDir")) if name else None
-    if raw is None:
-        return None
-    src = _source_dir(s)
-    for macro, value in {
-        "${sourceDir}": src,
-        "${sourceParentDir}": os.path.dirname(src),
-        "${sourceDirName}": os.path.basename(src),
-        "${presetName}": name,
-    }.items():
-        raw = raw.replace(macro, value)
-    if "${" in raw or "$env{" in raw or "$penv{" in raw:
-        return None
-    return os.path.normpath(os.path.join(src, raw))
-
-
 @contextmanager
 def staged(c, s):
     """Put presets_file in place as <cmake_source_dir>/CMakePresets.json while CMake runs.

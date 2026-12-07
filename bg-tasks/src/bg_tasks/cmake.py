@@ -10,46 +10,34 @@ from . import _util, presets
 from ._util import quote
 
 
-def _preset_dir(s, preset):
-    """The preset's binaryDir, or build_dir/<preset> when the preset does not give one."""
-    return presets.binary_dir(s, preset) or _util.path(s, s.build_dir, preset)
-
-
 def _run_cmake(c, s, command):
     """Run a cmake command in cmake_source_dir, with presets_file staged."""
     with presets.staged(c, s):
         _util.run(c, s, command, cwd=_util.path(s, s.cmake_source_dir))
 
 
+def _configured(path):
+    return os.path.isfile(os.path.join(path, "CMakeCache.txt"))
+
+
 def find_build_dir(s, preset=None):
-    """The CMake binary dir to test: the preset's, or the only configured one under build_dir.
-
-    CI presets put the binary dir straight at build_dir; locally each preset has its own
-    subdirectory. With several configured and no --preset, the default preset's dir wins.
-    """
-    if preset:
-        found = _preset_dir(s, preset)
-        if not os.path.isdir(found):
-            raise Exit(f"{found} does not exist; build preset {preset} first.")
-        return found
-
+    """The CMake binary dir to test: build_dir/<preset>, build_dir itself (CI presets build
+    there), or the only configured build under it."""
     base = _util.path(s, s.build_dir)
-    if os.path.isfile(os.path.join(base, "CMakeCache.txt")):
+    if preset:
+        found = os.path.join(base, preset)
+        if not _configured(found):
+            raise Exit(f"{found} is not configured; run 'inv config --preset {preset}' first.")
+        return found
+    if _configured(base):
         return base
-    configured = sorted(
-        entry.path
-        for entry in (os.scandir(base) if os.path.isdir(base) else [])
-        if entry.is_dir() and os.path.isfile(os.path.join(entry.path, "CMakeCache.txt"))
-    )
-    if len(configured) == 1:
-        return configured[0]
+    entries = os.scandir(base) if os.path.isdir(base) else []
+    configured = [e.path for e in entries if _configured(e.path)]
     if not configured:
-        raise Exit(f"No configured build under {base}; run 'inv config' and 'inv build' first.")
-    default = s.default_preset and _preset_dir(s, s.default_preset)
-    if default in configured:
-        return default
-    names = ", ".join(os.path.basename(d) for d in configured)
-    raise Exit(f"Several builds under {base} ({names}); pass --preset.")
+        raise Exit(f"No configured build under {base}; run 'inv config' first.")
+    if len(configured) > 1:
+        raise Exit(f"More than one configured build under {base}; pass --preset.")
+    return configured[0]
 
 
 @task(help={"ref": "Branch or tag of the bg-conan config to install (default: its default branch)"})
@@ -228,7 +216,7 @@ def clean(c, preset=None):
     """Remove the build directory and stray CMake files."""
     s = _util.settings(c)
     if preset:
-        targets = [_preset_dir(s, preset)]
+        targets = [_util.path(s, s.build_dir, preset)]
     else:
         names = (s.build_dir, "CMakeCache.txt", "DartConfiguration.tcl")
         targets = [_util.path(s, name) for name in names]

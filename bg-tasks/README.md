@@ -81,8 +81,9 @@ A repo's own task that needs the Conan install can call `bg_tasks.cmake.deps(c, 
 | `tidy [--preset] [--base] [--fix]` | clang-tidy on the C++ lines changed since `--base` (default: merge-base with `tidy_base`, `origin/HEAD`) |
 | `extras.docs` | `poxy docs` |
 
-Without `--preset`, `test`, `tidy` and `bg_tasks.build_dir` use the only configured build under
-`build/` (in CI that is `build/` itself); with several, the platform's default preset.
+`test`, `tidy` and `bg_tasks.build_dir` use `build/<preset>`. Without `--preset` they use
+`build/` itself if it is configured (CI presets build there), or else the only configured build
+under it; with several, pass `--preset`.
 
 Every change to files, including `clean` and the presets staging, is a command run through
 `c.run` (`cmake -E rm`, `cmake -E copy`, ...), so invoke's own `inv --dry <task>` prints all of
