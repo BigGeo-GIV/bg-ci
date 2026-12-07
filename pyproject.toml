@@ -1,0 +1,20 @@
+[project]
+name = "bg-tasks"
+version = "0.1.0"
+description = "Shared invoke tasks (Conan + CMake build, test, clean) for BigGeo C++ repos"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["invoke>=2.2,<3"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["poetry-core>=2.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry]
+packages = [{ include = "bg_tasks", from = "src" }]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
