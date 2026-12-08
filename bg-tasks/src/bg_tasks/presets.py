@@ -51,14 +51,14 @@ def _configure_preset(presets, name):
     """The configure preset `name` is, or the one build preset `name` points at."""
     if name in presets["configure"]:
         return name
-    return presets["build"].get(name, {}).get("configurePreset")
+    return _lookup(presets["build"], name, lambda p: p.get("configurePreset"))
 
 
-def _lookup(presets, name, getter, _seen=None):
+def _lookup(by_name, name, getter, _seen=None):
     """First value getter finds on preset `name`, then its inherits in order, depth-first."""
     if _seen is None:
         _seen = set()
-    preset = presets["configure"].get(name)
+    preset = by_name.get(name)
     if preset is None or name in _seen:
         return None
     _seen.add(name)
@@ -67,7 +67,7 @@ def _lookup(presets, name, getter, _seen=None):
         return value
     inherits = preset.get("inherits", [])
     for parent in [inherits] if isinstance(inherits, str) else inherits:
-        value = _lookup(presets, parent, getter, _seen)
+        value = _lookup(by_name, parent, getter, _seen)
         if value is not None:
             return value
     return None
@@ -82,7 +82,7 @@ def build_type(s, preset):
         value = p.get("cacheVariables", {}).get("CMAKE_BUILD_TYPE")
         return value.get("value") if isinstance(value, dict) else value
 
-    return _lookup(presets, name, get) if name else None
+    return _lookup(presets["configure"], name, get) if name else None
 
 
 @contextmanager
@@ -99,8 +99,8 @@ def staged(c, s):
     had_target = os.path.exists(target)
     if had_target:
         _util.cmake_e(c, s, "rename", target, backup)
-    _util.cmake_e(c, s, "copy", _util.path(s, s.presets_file), target)
     try:
+        _util.cmake_e(c, s, "copy", _util.path(s, s.presets_file), target)
         yield
     finally:
         _util.cmake_e(c, s, "rm", "-f", target)

@@ -9,6 +9,7 @@ When changing them:
   `build --preset` and `test [--extended]` without a preset. Keep those working.
 """
 
+import io
 import multiprocessing
 import os
 
@@ -93,7 +94,8 @@ def deps(c, preset=None, buildtype=None, profile=None, force=None):
     parts += [f"-b {quote(p)}" for p in patterns if p]
     if s.conan_update:
         parts.append("--update")
-    parts.append(f"-pr:a={quote(profile)}")
+    if profile:
+        parts.append(f"-pr:a={quote(profile)}")
     if s.conan_output_folder:
         parts.append(f"--output-folder={quote(s.conan_output_folder.format(preset=preset))}")
     if s.conan_graph_file:
@@ -142,16 +144,15 @@ def build(c, preset=None, cpus=None, target=None):
 @task(
     help={
         "preset": "CMake preset (default: platform default)",
-        "buildtype": "Conan build_type; overrides the preset's",
         "profile": "Conan profile",
         "ninja": "Pass -G Ninja (default: True)",
         "cpus": "Parallel build jobs (default: all cores)",
         "target": "Build only this target",
     }
 )
-def fullbuild(c, preset=None, buildtype=None, profile=None, ninja=True, cpus=None, target=None):
+def fullbuild(c, preset=None, profile=None, ninja=True, cpus=None, target=None):
     """Full build: deps, config and build for one preset, stopping at the first that fails."""
-    deps(c, preset=preset, buildtype=buildtype, profile=profile)
+    deps(c, preset=preset, profile=profile)
     config(c, preset=preset, ninja=ninja)
     build(c, preset=preset, cpus=cpus, target=target)
 
@@ -175,7 +176,7 @@ def test(c, preset=None, extended=False, regex=None, exclude=None):
     s = _util.settings(c)
     command = (
         f"ctest --test-dir {quote(find_build_dir(s, preset))} "
-        f"--output-on-failure --timeout {s.test_timeout}"
+        f"--output-on-failure --no-tests=error --timeout {s.test_timeout}"
     )
     if s.test_parallel:
         command += f" -j {multiprocessing.cpu_count()}"
@@ -214,12 +215,16 @@ def tidy(c, preset=None, base=None, fix=False):
     # Some checks fix a header while checking a .cpp, so parallel runs could race on the same
     # header; fixes run serially.
     mode = "-fix -j 1" if fix else "-j 0"
+    # Not a pipe: its status would be clang-tidy-diff's alone, hiding a failed git diff.
+    diff = _util.run(c, s, f"git diff -U0 {diff_args}", hide="out", pty=False).stdout
     result = _util.run(
         c,
         s,
-        f"git diff -U0 {diff_args} "
-        f"| clang-tidy-diff -p1 -path {quote(build_dir)} {mode} -quiet -warnings-as-errors='*'",
+        f"clang-tidy-diff -p1 -path {quote(build_dir)} {mode} -quiet "
+        f"-warnings-as-errors={quote('*')}",
         warn=fix,
+        pty=False,
+        in_stream=io.StringIO(diff),
     )
     if fix:
         files = _util.run(

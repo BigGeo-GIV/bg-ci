@@ -96,7 +96,11 @@ def preset_or_default(s, preset):
 
 def quote(arg):
     """Quote one argument for the shell invoke runs (cmd.exe on Windows, sh elsewhere)."""
-    return subprocess.list2cmdline([arg]) if IS_WINDOWS else shlex.quote(arg)
+    if not IS_WINDOWS:
+        return shlex.quote(arg)
+    # Always double-quote, so cmd.exe leaves operators such as | and & in the argument.
+    quoted = subprocess.list2cmdline([arg])
+    return quoted if quoted.startswith('"') else f'"{quoted}"'
 
 
 def cmake_e(c, s, command, *args):
@@ -111,5 +115,6 @@ def cmake_e(c, s, command, *args):
 def run(c, s, cmd, cwd=None, **kwargs):
     """Run cmd in cwd (default: the repo root); with a pty off Windows unless told otherwise."""
     kwargs.setdefault("pty", not IS_WINDOWS)
-    with c.cd(quote(cwd or s.root)):
-        return c.run(cmd, **kwargs)
+    # Not c.cd: it backslash-escapes spaces, which cmd.exe does not understand.
+    cd = "cd /d" if IS_WINDOWS else "cd"
+    return c.run(f"{cd} {quote(cwd or s.root)} && {cmd}", **kwargs)
