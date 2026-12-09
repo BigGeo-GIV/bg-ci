@@ -1,0 +1,98 @@
+# The shared Conan + CMake tasks. A repo includes this file from its mise.toml; see README.md.
+#
+# Every task runs run.py, which runs the matching function in bgtasks/cmake.py. MISE_TASK_DIR
+# is the directory of this file, in mise's cached copy of bg-ci. Arguments reach run.py as
+# usage_* environment variables, never through the shell. A task with no usage spec takes no
+# arguments: mise would append any given to the run line, and run.py rejects them.
+
+[setup]
+description = "Install the shared BigGeo Conan config, which defines the bg-conan remote and bg-profile"
+usage = '''
+long_about "Runs `conan config install` on the bg-conan repo (the conan_config_url setting), at --ref or the conan_config_ref setting if either is given."
+flag "--ref <ref>" help="Branch or tag of the bg-conan config to install (default: its default branch)"
+'''
+run = 'python "{{env.MISE_TASK_DIR}}/run.py" setup'
+
+[deps]
+description = "Install Conan dependencies for a preset's build type"
+usage = '''
+long_about "Runs `conan install`. The build type is --buildtype if given, else the preset's CMAKE_BUILD_TYPE, else the build_type setting."
+flag "--preset <preset>" help="CMake preset whose CMAKE_BUILD_TYPE to install for (default: platform default)"
+flag "--buildtype <buildtype>" help="Conan build_type; overrides the preset's" {
+  choices "Debug" "Release" "RelWithDebInfo" "MinSizeRel"
+}
+flag "--profile <profile>" help="Conan profile (default: the conan_profile setting)"
+flag "--force <patterns>" help="Comma-separated reference patterns to always build from source (e.g. 'c-ares/*')"
+'''
+run = 'python "{{env.MISE_TASK_DIR}}/run.py" deps'
+
+[config]
+description = "Configure the project with CMake (cmake --preset)"
+usage = '''
+flag "--preset <preset>" help="CMake configure preset (default: platform default)"
+flag "--ninja" negate="--no-ninja" default=#true help="Pass -G Ninja (--no-ninja to let the preset choose)"
+flag "--install-path <path>" help="CMAKE_INSTALL_PREFIX to configure"
+'''
+run = 'python "{{env.MISE_TASK_DIR}}/run.py" config'
+
+[build]
+description = "Build the configured project (cmake --build --preset)"
+usage = '''
+flag "--preset <preset>" help="CMake build preset (default: platform default)"
+flag "--cpus <n>" help="Parallel build jobs (default: all cores)"
+flag "--target <target>" help="Build only this target"
+'''
+run = 'python "{{env.MISE_TASK_DIR}}/run.py" build'
+
+[fullbuild]
+description = "Full build: deps, config and build for one preset, stopping at the first that fails"
+usage = '''
+flag "--preset <preset>" help="CMake preset (default: platform default)"
+flag "--profile <profile>" help="Conan profile"
+flag "--ninja" negate="--no-ninja" default=#true help="Pass -G Ninja"
+flag "--cpus <n>" help="Parallel build jobs (default: all cores)"
+flag "--target <target>" help="Build only this target"
+'''
+run = 'python "{{env.MISE_TASK_DIR}}/run.py" fullbuild'
+
+[test]
+description = "Run the tests with CTest (the pre-checkin suite by default)"
+usage = '''
+long_about "The pre-checkin suite is the tests whose names match the test_pre_regex setting (pre)."
+flag "--preset <preset>" help="Test build/<preset> (default: build/ if it is configured, as in CI, else the only configured build under it)"
+flag "--extended" help="Run every test instead of the pre-checkin suite"
+flag "--regex <regex>" help="Run only tests matching this regex (ctest -R); replaces the pre-checkin filter"
+flag "--exclude <regex>" help="Skip tests matching this regex (ctest -E)"
+'''
+run = 'python "{{env.MISE_TASK_DIR}}/run.py" test'
+
+[tidy]
+description = "Run clang-tidy on the C++ lines changed since base, failing on any diagnostic in them"
+usage = '''
+flag "--preset <preset>" help="Use build/<preset>'s compile_commands.json (default: build/ if it is configured, else the only configured build under it)"
+flag "--base <commit>" help="Commit to diff against (default: merge-base of HEAD and the tidy_base setting, origin/HEAD)"
+flag "--fix" help="Apply clang-tidy's fixes in place, then clang-format the changed files"
+'''
+run = 'python "{{env.MISE_TASK_DIR}}/run.py" tidy'
+
+[clean]
+description = "Remove the build directory and any stray CMakeCache.txt or DartConfiguration.tcl"
+usage = '''
+flag "--preset <preset>" help="Remove only this preset's build (default: the whole build dir)"
+'''
+run = 'python "{{env.MISE_TASK_DIR}}/run.py" clean'
+
+[conanclean]
+description = "Remove the local Conan folder (the conan_dir setting, conan/)"
+run = 'python "{{env.MISE_TASK_DIR}}/run.py" conanclean'
+
+[cleanall]
+description = "Remove the build directory, stray CMake files and the local Conan folder"
+run = 'python "{{env.MISE_TASK_DIR}}/run.py" cleanall'
+
+[build-dir]
+description = "Print the CMake binary dir 'test' would use, for a repo's own tasks"
+usage = '''
+flag "--preset <preset>" help="Print build/<preset> (default: the only configured build)"
+'''
+run = 'python "{{env.MISE_TASK_DIR}}/run.py" build-dir'

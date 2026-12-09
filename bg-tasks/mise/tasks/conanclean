@@ -1,9 +1,0 @@
-#!/usr/bin/env python
-#MISE description="Remove the local Conan folder (the conan_dir setting, conan/)"
-import os
-import sys
-
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
-from bgtasks import cmake, settings
-
-cmake.conanclean(settings())
