@@ -112,8 +112,20 @@ defaults are the fields of `Settings` in `bgtasks/__init__.py`, each with a comm
 
 ## In CI
 
-bg-ci's shared workflow (`.github/workflows/ci.yml`) still calls the tasks with invoke. For a
-repo on mise, the calls map one to one:
+bg-ci's shared workflow (`.github/workflows/ci.yml`) runs the tasks with invoke by default. A
+repo on mise sets `task_runner: mise`:
+
+```yaml
+jobs:
+  ci:
+    uses: BigGeo-GIV/bg-ci/.github/workflows/ci.yml@v4.x
+    with:
+      task_runner: mise
+```
+
+The jobs then install mise with `jdx/mise-action` (the `mise_version` input pins it) and trust
+the checkout through `MISE_TRUSTED_CONFIG_PATHS`, so no `mise trust` step is needed. The calls
+map one to one:
 
 | invoke | mise |
 |---|---|
@@ -122,6 +134,10 @@ repo on mise, the calls map one to one:
 | `invoke config --no-ninja --preset ci-<os>` | `mise run config --no-ninja --preset ci-<os>` |
 | `invoke build --preset ci-<os>` | `mise run build --preset ci-<os>` |
 | `invoke test [--extended]` | `mise run test [--extended]` |
+| `invoke py.install py.test` | `mise run py:install ::: py:test` |
+
+The Python job expects the repo to define `py:install` and `py:test` tasks itself. The jobs still
+install conan with Poetry from the repo's `pyproject.toml`, as they do for invoke.
 
 ## Moving a repo from invoke
 

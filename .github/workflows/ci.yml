@@ -23,6 +23,17 @@ on:
         required: false
         default: false
         type: boolean
+      # How the jobs run the repo's tasks: `invoke <task>` with the repo's tasks.py, or
+      # `mise run <task>` with the repo's mise.toml (the bg-tasks include).
+      task_runner:
+        required: false
+        default: invoke
+        type: string
+      # The mise to install when task_runner is mise.
+      mise_version:
+        required: false
+        default: "2026.12.6"
+        type: string
     secrets:
       GH_ACCESS:
         required: true
@@ -48,6 +59,14 @@ jobs:
       extended: ${{ steps.which.outputs.extended }}
 
     steps:
+    - name: Check task_runner
+      if: inputs.task_runner != 'invoke' && inputs.task_runner != 'mise'
+      env:
+        TASK_RUNNER: ${{ inputs.task_runner }}
+      run: |
+        echo "::error::task_runner must be invoke or mise, not '$TASK_RUNNER'"
+        exit 1
+
     - id: which
       env:
         NUMBER:  ${{ github.event.pull_request.number }}
@@ -117,6 +136,12 @@ jobs:
       run:
         shell: bash
 
+    env:
+      # The command the steps below run the repo's tasks with.
+      TASKS: ${{ inputs.task_runner == 'mise' && 'mise run' || 'invoke' }}
+      # mise reads the repo's mise.toml only once it is trusted.
+      MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+
     steps:
     - name: Install llvm clang
       if: runner.os == 'macOS'
@@ -151,11 +176,17 @@ jobs:
     - name: Install python dependencies
       run: poetry update --no-interaction
 
+    - name: Install mise
+      if: inputs.task_runner == 'mise'
+      uses: jdx/mise-action@v5
+      with:
+        version: ${{ inputs.mise_version }}
+
     - name: Dependencies
       run: |
-        invoke setup
+        $TASKS setup
         conan remote login -p ${{ secrets.JF_ACCESS_TOKEN }} bg-conan github_workflow
-        invoke deps --buildtype Release
+        $TASKS deps --buildtype Release
         conan upload "*" -r bg-conan -c
 
     - name: Upload to conan
@@ -197,7 +228,7 @@ jobs:
       shell: bash
       run: |
         osAry=($(echo ${{ matrix.os }} | tr "-" "\n")) && os=${osAry[0]}
-        invoke config --no-ninja --preset "ci-${os}"
+        $TASKS config --no-ninja --preset "ci-${os}"
 
     - name: Restore cache timestamps
       if: inputs.cache_duckdb && steps.duckdb-cache.outputs.cache-hit == 'true'
@@ -207,15 +238,15 @@ jobs:
       shell: bash
       run: |
         osAry=($(echo ${{ matrix.os }} | tr "-" "\n")) && os=${osAry[0]}
-        invoke build --preset ci-${os}
+        $TASKS build --preset ci-${os}
 
     - name: Tests
       if: matrix.comp[0] == 'clang' && matrix.comp[1] == '18'
       run: |
         if [[ '${{ needs.build-matrix.outputs.extended }}' == 'true' ]]; then
-          invoke test --extended
+          $TASKS test --extended
         else
-          invoke test
+          $TASKS test
         fi
 
   build-python:
@@ -235,6 +266,12 @@ jobs:
     defaults:
       run:
         shell: bash
+
+    env:
+      # The command the steps below run the repo's tasks with.
+      TASKS: ${{ inputs.task_runner == 'mise' && 'mise run' || 'invoke' }}
+      # mise reads the repo's mise.toml only once it is trusted.
+      MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
 
     steps:
     - name: Install llvm clang
@@ -268,15 +305,25 @@ jobs:
     - name: Install python dependencies
       run: poetry update --no-interaction
 
+    - name: Install mise
+      if: inputs.task_runner == 'mise'
+      uses: jdx/mise-action@v5
+      with:
+        version: ${{ inputs.mise_version }}
+
     - name: Dependencies
       run: |
-        invoke setup
+        $TASKS setup
         conan remote login -p ${{ secrets.JF_ACCESS_TOKEN }} bg-conan github_workflow
-        invoke deps --buildtype Release
+        $TASKS deps --buildtype Release
 
     - name: Build and test Python
       run: |
-        invoke py.install py.test
+        if [[ '${{ inputs.task_runner }}' == 'mise' ]]; then
+          mise run py:install ::: py:test
+        else
+          invoke py.install py.test
+        fi
 
   on-failure:
     runs-on: ubuntu-24.04
