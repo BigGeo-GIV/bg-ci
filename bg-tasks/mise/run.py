@@ -37,6 +37,7 @@ TASKS = {
         exclude=arg("exclude"),
     ),
     "tidy": lambda s: cmake.tidy(s, preset=arg("preset"), base=arg("base"), fix=flag("fix")),
+    "format": lambda s: cmake.format(s, check=flag("check")),
     "clean": lambda s: cmake.clean(s, preset=arg("preset")),
     "conanclean": cmake.conanclean,
     "cleanall": cmake.cleanall,

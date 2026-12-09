@@ -1,4 +1,5 @@
-"""The standard Conan + CMake tasks: setup, deps, config, build, fullbuild, test, tidy, clean.
+"""The standard Conan + CMake tasks: setup, deps, config, build, fullbuild, test, tidy,
+format, clean.
 
 Each function is one task; ../tasks.toml declares the arguments and ../run.py passes them.
 bg-ci's shared workflow runs `setup`, `deps --buildtype`, `config --no-ninja --preset`,
@@ -150,6 +151,18 @@ def tidy(s, preset=None, base=None, fix=False):
                 "clang-tidy reported diagnostics; review the applied fixes and rerun "
                 "'mise run tidy' for any it could not fix."
             )
+
+
+def format(s, check=False):
+    """Run the repo's clang-format script (format_script) on the whole tree, as bg-ci's lint
+    workflow does: fix in place, or with check only list the badly formatted files."""
+    script = path(s, s.format_script)
+    if not os.path.isfile(script):
+        fail(f"{s.format_script} not found; set format_script in bg-tasks.toml.")
+    args = ["cmake", "-D", "FORMAT_COMMAND=clang-format"]
+    if not check:
+        args += ["-D", "FIX=YES"]
+    run(s, [*args, "-P", script])
 
 
 def clean(s, preset=None):

@@ -11,9 +11,8 @@ import shlex
 import shutil
 import subprocess
 import sys
-from dataclasses import asdict, dataclass, field, fields
-
 import tomllib
+from dataclasses import asdict, dataclass, field, fields
 
 SETTINGS_FILE = "bg-tasks.toml"
 ENV_PREFIX = "BG_"
@@ -62,6 +61,9 @@ class Settings:
     # tidy: ref whose merge-base with HEAD is the default --base, and the files it checks.
     tidy_base: str = "origin/HEAD"
     tidy_globs: list[str] = field(default_factory=lambda: ["*.cpp", "*.hpp"])
+    # format: the repo's CMake script that runs clang-format (cmake/lint.cmake, as bg-ci's
+    # lint workflow calls it).
+    format_script: str = "cmake/lint.cmake"
     docs_dir: str = "docs"
 
     @property

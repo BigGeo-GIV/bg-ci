@@ -8,7 +8,8 @@
 # wait_for orders tasks run together, as in `mise run clean ::: fullbuild ::: test`: each task
 # waits for the tasks before it in clean, setup, deps, config, build (or fullbuild), then test,
 # tidy and build-dir, when they are part of the same run. It never adds them to the run, and
-# tasks it does not order still run in parallel.
+# tasks it does not order still run in parallel. build, fullbuild, test and tidy also wait for
+# format, which changes the sources.
 
 [setup]
 description = "Install the shared BigGeo Conan config, which defines the bg-conan remote and bg-profile"
@@ -50,7 +51,7 @@ flag "--preset <preset>" help="CMake build preset (default: platform default)"
 flag "--cpus <n>" help="Parallel build jobs (default: all cores)"
 flag "--target <target>" help="Build only this target"
 '''
-wait_for = ["clean", "cleanall", "conanclean", "setup", "deps", "config"]
+wait_for = ["clean", "cleanall", "conanclean", "setup", "deps", "config", "format"]
 run = 'python "{{env.MISE_TASK_DIR}}/run.py" build'
 
 [fullbuild]
@@ -62,7 +63,7 @@ flag "--ninja" negate="--no-ninja" default=#true help="Pass -G Ninja"
 flag "--cpus <n>" help="Parallel build jobs (default: all cores)"
 flag "--target <target>" help="Build only this target"
 '''
-wait_for = ["clean", "cleanall", "conanclean", "setup"]
+wait_for = ["clean", "cleanall", "conanclean", "setup", "format"]
 run = 'python "{{env.MISE_TASK_DIR}}/run.py" fullbuild'
 
 [test]
@@ -74,7 +75,7 @@ flag "--extended" help="Run every test instead of the pre-checkin suite"
 flag "--regex <regex>" help="Run only tests matching this regex (ctest -R); replaces the pre-checkin filter"
 flag "--exclude <regex>" help="Skip tests matching this regex (ctest -E)"
 '''
-wait_for = ["clean", "cleanall", "conanclean", "setup", "deps", "config", "build", "fullbuild"]
+wait_for = ["clean", "cleanall", "conanclean", "setup", "deps", "config", "build", "fullbuild", "format"]
 run = 'python "{{env.MISE_TASK_DIR}}/run.py" test'
 
 [tidy]
@@ -84,8 +85,16 @@ flag "--preset <preset>" help="Use build/<preset>'s compile_commands.json (defau
 flag "--base <commit>" help="Commit to diff against (default: merge-base of HEAD and the tidy_base setting, origin/HEAD)"
 flag "--fix" help="Apply clang-tidy's fixes in place, then clang-format the changed files"
 '''
-wait_for = ["clean", "cleanall", "conanclean", "setup", "deps", "config", "build", "fullbuild"]
+wait_for = ["clean", "cleanall", "conanclean", "setup", "deps", "config", "build", "fullbuild", "format"]
 run = 'python "{{env.MISE_TASK_DIR}}/run.py" tidy'
+
+[format]
+description = "Format the C++ sources with clang-format, through the repo's cmake/lint.cmake"
+usage = '''
+flag "--check" help="Only list the badly formatted files, failing if there are any"
+'''
+wait_for = ["clean", "cleanall", "conanclean"]
+run = 'python "{{env.MISE_TASK_DIR}}/run.py" format'
 
 [clean]
 description = "Remove the build directory and any stray CMakeCache.txt or DartConfiguration.tcl"

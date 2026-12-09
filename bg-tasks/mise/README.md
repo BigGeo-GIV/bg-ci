@@ -1,7 +1,8 @@
 # bg-tasks
 
 Shared [mise](https://mise.jdx.dev/tasks/) tasks for BigGeo's Conan + CMake repos: `setup`,
-`deps`, `config`, `build`, `fullbuild`, `test`, `tidy`, `clean`, `conanclean` and `cleanall`.
+`deps`, `config`, `build`, `fullbuild`, `test`, `tidy`, `format`, `clean`, `conanclean` and
+`cleanall`.
 A repo includes them from its `mise.toml`, sets its settings in `bg-tasks.toml`, and adds its
 own tasks next to them.
 
@@ -50,8 +51,9 @@ mise run clean ::: fullbuild --preset rel-unix ::: test --preset rel-unix --exte
 
 mise runs chained tasks in parallel unless one waits for another, so each shared task declares
 the tasks it comes after with `wait_for`: clean (and cleanall, conanclean), then setup, deps,
-config, build (or fullbuild), then test, tidy and build-dir. Chained, they run in that order
-whatever order they are typed in, and a failure stops the tasks waiting on it. `wait_for` never
+config, build (or fullbuild), then test, tidy and build-dir. build, fullbuild, test and tidy
+also come after format, which changes the sources. Chained, they run in that order whatever
+order they are typed in, and a failure stops the tasks waiting on it. `wait_for` never
 adds a task to the run: `mise run test` only tests.
 
 A repo's own tasks join the order with their own `wait_for`, such as `wait_for = ["build"]`.
@@ -135,6 +137,10 @@ map one to one:
 | `invoke build --preset ci-<os>` | `mise run build --preset ci-<os>` |
 | `invoke test [--extended]` | `mise run test [--extended]` |
 | `invoke py.install py.test` | `mise run py:install ::: py:test` |
+
+The shared `lint.yml` takes the same `task_runner` input. With mise, its clang-format step runs
+`mise run format`, which runs the repo's `cmake/lint.cmake` (the `format_script` setting) as the
+invoke mode does; the clang-format version is still the one the workflow installs with pip.
 
 The Python job expects the repo to define `py:install` and `py:test` tasks itself. The jobs still
 install conan with Poetry from the repo's `pyproject.toml`, as they do for invoke.
