@@ -9,7 +9,7 @@ bg-ci's shared workflow runs `setup`, `deps --buildtype`, `config --no-ninja --p
 import multiprocessing
 import os
 
-from . import fail, path, preset_or_default, presets, remove, run
+from . import path, preset_or_default, presets, remove, run
 
 
 def _run_cmake(s, args):
@@ -29,16 +29,20 @@ def find_build_dir(s, preset=None):
     if preset:
         found = os.path.join(base, preset)
         if not _configured(found):
-            fail(f"{found} is not configured; run 'mise run config --preset {preset}' first.")
+            raise SystemExit(
+                f"{found} is not configured; run 'mise run config --preset {preset}' first."
+            )
         return found
     if _configured(base):
         return base
     entries = os.scandir(base) if os.path.isdir(base) else []
     configured = [e.path for e in entries if _configured(e.path)]
     if not configured:
-        fail(f"No configured build under {base}; run 'mise run config' first.")
+        raise SystemExit(
+            f"No configured build under {base}; run 'mise run config' first."
+        )
     if len(configured) > 1:
-        fail(f"More than one configured build under {base}; pass --preset.")
+        raise SystemExit(f"More than one configured build under {base}; pass --preset.")
     return configured[0]
 
 
@@ -86,13 +90,21 @@ def config(s, preset=None, ninja=True, install_path=None):
     if install_path:
         # Relative to where mise was started, like any path typed on the command line.
         origin = os.environ.get("MISE_ORIGINAL_CWD") or os.getcwd()
-        args.append(f"-DCMAKE_INSTALL_PREFIX={os.path.abspath(os.path.join(origin, install_path))}")
+        args.append(
+            f"-DCMAKE_INSTALL_PREFIX={os.path.abspath(os.path.join(origin, install_path))}"
+        )
     _run_cmake(s, args)
 
 
 def build(s, preset=None, cpus=None, target=None):
     cpus = int(cpus) if cpus else multiprocessing.cpu_count()
-    args = ["cmake", "--build", f"--preset={preset_or_default(s, preset)}", "--parallel", cpus]
+    args = [
+        "cmake",
+        "--build",
+        f"--preset={preset_or_default(s, preset)}",
+        "--parallel",
+        cpus,
+    ]
     if target:
         args += ["--target", target]
     _run_cmake(s, args)
@@ -106,7 +118,9 @@ def fullbuild(s, preset=None, profile=None, ninja=True, cpus=None, target=None):
 
 def test(s, preset=None, extended=False, regex=None, exclude=None):
     if extended and regex is not None:
-        fail("--extended runs every test; it cannot be combined with --regex.")
+        raise SystemExit(
+            "--extended runs every test; it cannot be combined with --regex."
+        )
     test_dir = os.path.normpath(os.path.join(find_build_dir(s, preset), s.test_dir))
     args = [
         "ctest", "--test-dir", test_dir,
@@ -126,29 +140,50 @@ def test(s, preset=None, extended=False, regex=None, exclude=None):
 def tidy(s, preset=None, base=None, fix=False):
     build_dir = find_build_dir(s, preset)
     if not os.path.isfile(os.path.join(build_dir, "compile_commands.json")):
-        fail(f"{build_dir}/compile_commands.json not found; run 'mise run config' first.")
+        raise SystemExit(
+            f"{build_dir}/compile_commands.json not found; run 'mise run config' first."
+        )
     if base is None:
-        base = run(s, ["git", "merge-base", "HEAD", s.tidy_base], capture=True).stdout.strip()
+        base = run(
+            s, ["git", "merge-base", "HEAD", s.tidy_base], capture=True
+        ).stdout.strip()
     # Diff the working tree, not HEAD: clang-tidy reads the working tree, so uncommitted edits
     # would otherwise shift the line numbers.
-    diff_args = ["--no-color", "--no-ext-diff", "--diff-filter=d", base, "--", *s.tidy_globs]
+    diff_args = [
+        "--no-color",
+        "--no-ext-diff",
+        "--diff-filter=d",
+        base,
+        "--",
+        *s.tidy_globs,
+    ]
     diff = run(s, ["git", "diff", "-U0", *diff_args], capture=True).stdout
     # Some checks fix a header while checking a .cpp, so parallel runs could race on the same
     # header; fixes run serially.
     mode = ["-fix", "-j", "1"] if fix else ["-j", "0"]
     result = run(
         s,
-        ["clang-tidy-diff", "-p1", "-path", build_dir, *mode, "-quiet", "-warnings-as-errors=*"],
+        [
+            "clang-tidy-diff",
+            "-p1",
+            "-path",
+            build_dir,
+            *mode,
+            "-quiet",
+            "-warnings-as-errors=*",
+        ],
         input=diff,
         text=True,
         check=not fix,
     )
     if fix:
-        files = run(s, ["git", "diff", "--name-only", *diff_args], capture=True).stdout.split()
+        files = run(
+            s, ["git", "diff", "--name-only", *diff_args], capture=True
+        ).stdout.split()
         if files:
             run(s, ["clang-format", "-i", *files])
         if result.returncode != 0:
-            fail(
+            raise SystemExit(
                 "clang-tidy reported diagnostics; review the applied fixes and rerun "
                 "'mise run tidy' for any it could not fix."
             )
@@ -159,7 +194,9 @@ def format(s, check=False):
     workflow does: fix in place, or with check only list the badly formatted files."""
     script = path(s, s.format_script)
     if not os.path.isfile(script):
-        fail(f"{s.format_script} not found; set format_script in bg-tasks.toml.")
+        raise SystemExit(
+            f"{s.format_script} not found; set format_script in bg-tasks.toml."
+        )
     args = ["cmake", "-D", "FORMAT_COMMAND=clang-format"]
     if not check:
         args += ["-D", "FIX=YES"]
@@ -171,7 +208,10 @@ def clean(s, preset=None):
         remove(path(s, s.build_dir, preset))
     else:
         remove(
-            *(path(s, name) for name in (s.build_dir, "CMakeCache.txt", "DartConfiguration.tcl"))
+            *(
+                path(s, name)
+                for name in (s.build_dir, "CMakeCache.txt", "DartConfiguration.tcl")
+            )
         )
 
 

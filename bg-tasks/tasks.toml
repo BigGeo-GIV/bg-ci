@@ -51,7 +51,15 @@ flag "--preset <preset>" help="CMake build preset (default: platform default)"
 flag "--cpus <n>" help="Parallel build jobs (default: all cores)"
 flag "--target <target>" help="Build only this target"
 '''
-wait_for = ["clean", "cleanall", "conanclean", "setup", "deps", "config", "format"]
+wait_for = [
+  "clean",
+  "cleanall",
+  "conanclean",
+  "setup",
+  "deps",
+  "config",
+  "format",
+]
 run = 'python "{{env.MISE_TASK_DIR}}/run.py" build'
 
 [fullbuild]
@@ -75,7 +83,17 @@ flag "--extended" help="Run every test instead of the pre-checkin suite"
 flag "--regex <regex>" help="Run only tests matching this regex (ctest -R); replaces the pre-checkin filter"
 flag "--exclude <regex>" help="Skip tests matching this regex (ctest -E)"
 '''
-wait_for = ["clean", "cleanall", "conanclean", "setup", "deps", "config", "build", "fullbuild", "format"]
+wait_for = [
+  "clean",
+  "cleanall",
+  "conanclean",
+  "setup",
+  "deps",
+  "config",
+  "build",
+  "fullbuild",
+  "format",
+]
 run = 'python "{{env.MISE_TASK_DIR}}/run.py" test'
 
 [tidy]
@@ -85,7 +103,17 @@ flag "--preset <preset>" help="Use build/<preset>'s compile_commands.json (defau
 flag "--base <commit>" help="Commit to diff against (default: merge-base of HEAD and the tidy_base setting, origin/HEAD)"
 flag "--fix" help="Apply clang-tidy's fixes in place, then clang-format the changed files"
 '''
-wait_for = ["clean", "cleanall", "conanclean", "setup", "deps", "config", "build", "fullbuild", "format"]
+wait_for = [
+  "clean",
+  "cleanall",
+  "conanclean",
+  "setup",
+  "deps",
+  "config",
+  "build",
+  "fullbuild",
+  "format",
+]
 run = 'python "{{env.MISE_TASK_DIR}}/run.py" tidy'
 
 [format]
@@ -116,5 +144,14 @@ description = "Print the CMake binary dir 'test' would use, for a repo's own tas
 usage = '''
 flag "--preset <preset>" help="Print build/<preset> (default: the only configured build)"
 '''
-wait_for = ["clean", "cleanall", "conanclean", "setup", "deps", "config", "build", "fullbuild"]
+wait_for = [
+  "clean",
+  "cleanall",
+  "conanclean",
+  "setup",
+  "deps",
+  "config",
+  "build",
+  "fullbuild",
+]
 run = 'python "{{env.MISE_TASK_DIR}}/run.py" build-dir'

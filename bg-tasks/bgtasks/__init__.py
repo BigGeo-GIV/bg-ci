@@ -31,7 +31,11 @@ class Settings:
     # Default CMake preset per platform.system(); a partial table overrides only those
     # platforms.
     presets: dict[str, str] = field(
-        default_factory=lambda: {"Linux": "dev-unix", "Darwin": "dev-unix", "Windows": "dev-win64"}
+        default_factory=lambda: {
+            "Linux": "dev-unix",
+            "Darwin": "dev-unix",
+            "Windows": "dev-win64",
+        }
     )
     # Directory holding the CMake binary dirs (build/<preset>, or the binary dir itself in CI).
     build_dir: str = "build"
@@ -73,14 +77,13 @@ class Settings:
         return self.presets.get(platform.system())
 
 
-def fail(message):
-    """Stop the task with an error message and exit status 1."""
-    raise SystemExit(f"error: {message}")
-
-
 def project_root():
     """The consumer repo's root: mise's project root, which is also where tasks start."""
-    return os.environ.get("MISE_PROJECT_ROOT") or os.environ.get("MISE_CONFIG_ROOT") or os.getcwd()
+    return (
+        os.environ.get("MISE_PROJECT_ROOT")
+        or os.environ.get("MISE_CONFIG_ROOT")
+        or os.getcwd()
+    )
 
 
 def _env_value(raw):
@@ -102,7 +105,9 @@ def settings():
             overrides = tomllib.load(f)
         unknown = set(overrides) - names
         if unknown:
-            fail(f"Unknown settings in {file}: {', '.join(sorted(unknown))}")
+            raise SystemExit(
+                f"Unknown settings in {file}: {', '.join(sorted(unknown))}"
+            )
     for name in names:
         raw = os.environ.get(ENV_PREFIX + name.upper())
         if raw is not None:
@@ -128,7 +133,7 @@ def path(s, *parts):
 def preset_or_default(s, preset):
     preset = preset or s.default_preset
     if not preset:
-        fail(f"No default preset for {platform.system()}; pass --preset.")
+        raise SystemExit(f"No default preset for {platform.system()}; pass --preset.")
     return preset
 
 
@@ -143,14 +148,16 @@ def run(s, args, cwd=None, check=True, capture=False, **kwargs):
     args = [str(a) for a in args]
     program = shutil.which(args[0])
     if program is None:
-        fail(f"{args[0]} not found on PATH.")
+        raise SystemExit(f"{args[0]} not found on PATH.")
     workdir = path(s, cwd) if cwd else s.root
     print(f"$ {shlex.join(args)}", file=sys.stderr, flush=True)
     if capture:
         kwargs.update(stdout=subprocess.PIPE, text=True)
     result = subprocess.run([program, *args[1:]], cwd=workdir, check=False, **kwargs)
     if check and result.returncode != 0:
-        print(f"error: {args[0]} exited with status {result.returncode}", file=sys.stderr)
+        print(
+            f"error: {args[0]} exited with status {result.returncode}", file=sys.stderr
+        )
         raise SystemExit(result.returncode)
     return result
 

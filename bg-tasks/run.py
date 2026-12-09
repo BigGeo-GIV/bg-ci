@@ -18,9 +18,14 @@ TASKS = {
         force=arg("force"),
     ),
     "config": lambda s: cmake.config(
-        s, preset=arg("preset"), ninja=flag("ninja", True), install_path=arg("install-path")
+        s,
+        preset=arg("preset"),
+        ninja=flag("ninja", True),
+        install_path=arg("install-path"),
     ),
-    "build": lambda s: cmake.build(s, preset=arg("preset"), cpus=arg("cpus"), target=arg("target")),
+    "build": lambda s: cmake.build(
+        s, preset=arg("preset"), cpus=arg("cpus"), target=arg("target")
+    ),
     "fullbuild": lambda s: cmake.fullbuild(
         s,
         preset=arg("preset"),
@@ -36,7 +41,9 @@ TASKS = {
         regex=arg("regex"),
         exclude=arg("exclude"),
     ),
-    "tidy": lambda s: cmake.tidy(s, preset=arg("preset"), base=arg("base"), fix=flag("fix")),
+    "tidy": lambda s: cmake.tidy(
+        s, preset=arg("preset"), base=arg("base"), fix=flag("fix")
+    ),
     "format": lambda s: cmake.format(s, check=flag("check")),
     "clean": lambda s: cmake.clean(s, preset=arg("preset")),
     "conanclean": cmake.conanclean,

@@ -20,7 +20,11 @@ def _source_dir(s):
 def _entry_files(s):
     """(path to read, directory it is resolved from) for the top-level presets files."""
     src = _source_dir(s)
-    main = path(s, s.presets_file) if s.presets_file else os.path.join(src, "CMakePresets.json")
+    main = (
+        path(s, s.presets_file)
+        if s.presets_file
+        else os.path.join(src, "CMakePresets.json")
+    )
     return [(main, src), (os.path.join(src, "CMakeUserPresets.json"), src)]
 
 
