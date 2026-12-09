@@ -32,14 +32,15 @@ ordinary invoke `Collection`, so a repo adds its own tasks and collections to it
 
 ```python
 import bg_tasks
-from bg_tasks import extras
+import pytasks
+from invoke import Collection
 
 ns = bg_tasks.namespace(
     __file__,
     conan_profile={"Linux": "conan-profile", "Darwin": "conan-profile-macos"},
     test_parallel=False,
 )
-ns.add_task(extras.docs)
+ns.add_collection(Collection.from_module(pytasks, "py"))
 ```
 
 To replace a core task, leave it out with `exclude` and add the repo's own under the same name.

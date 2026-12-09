@@ -50,7 +50,6 @@ class Settings:
     # tidy: ref whose merge-base with HEAD is the default --base, and the files it checks.
     tidy_base: str = "origin/HEAD"
     tidy_globs: list[str] = field(default_factory=lambda: ["*.cpp", "*.hpp"])
-    docs_dir: str = "docs"
 
     @classmethod
     def names(cls):
