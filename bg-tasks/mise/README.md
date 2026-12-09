@@ -1,8 +1,9 @@
-# bg-tasks for mise (prototype)
+# bg-tasks
 
-The shared bg-tasks as [mise](https://mise.jdx.dev/tasks/) tasks, as an alternative to the invoke
-package in `../src`. These are the same tasks (`setup`, `deps`, `config`, `build`, `fullbuild`,
-`test`, `tidy`, `clean`, `conanclean`, `cleanall`), with the same arguments and settings.
+Shared [mise](https://mise.jdx.dev/tasks/) tasks for BigGeo's Conan + CMake repos: `setup`,
+`deps`, `config`, `build`, `fullbuild`, `test`, `tidy`, `clean`, `conanclean` and `cleanall`.
+A repo includes them from its `mise.toml`, sets its settings in `bg-tasks.toml`, and adds its
+own tasks next to them.
 
 The tasks are declared in `tasks.toml` (and the opt-in ones in `extras.toml`): each has a
 description, a `usage` spec for its arguments, and a `run` line that starts `run.py <task>`.
@@ -111,7 +112,8 @@ defaults are the fields of `Settings` in `bgtasks/__init__.py`, each with a comm
 
 ## In CI
 
-The shared workflow's invoke calls map one to one:
+bg-ci's shared workflow (`.github/workflows/ci.yml`) still calls the tasks with invoke. For a
+repo on mise, the calls map one to one:
 
 | invoke | mise |
 |---|---|
@@ -121,30 +123,30 @@ The shared workflow's invoke calls map one to one:
 | `invoke build --preset ci-<os>` | `mise run build --preset ci-<os>` |
 | `invoke test [--extended]` | `mise run test [--extended]` |
 
-## Differences from the invoke tasks
+## Moving a repo from invoke
 
-- No `--dry`. `mise run --dry-run` only lists the tasks it would run.
-- Settings move from `tasks.py` keyword arguments and `invoke.yaml` to `bg-tasks.toml`, and
-  `INVOKE_BG_<NAME>` becomes `BG_<NAME>`.
-- `exclude=` and `ns.add_task` become a task of the same name in the repo's `mise.toml` or
-  `.mise/tasks/`.
-- `bg_tasks.build_dir` and `bg_tasks.run` become `mise run -q build-dir` and the repo's own
-  `subprocess.run`.
+- Replace `tasks.py` with the include above, and move its settings to `bg-tasks.toml`.
+- The repo's own tasks become `[tasks.<name>]` tables in `mise.toml` or files in
+  `.mise/tasks/`; give them a `wait_for` to join the order.
+- Choose a preset with `--preset`; a default other than the platform's goes in the `presets`
+  setting.
+- There is no `--dry`. `mise run --dry-run` only lists the tasks it would run.
 
 ## mise or invoke
 
 What moving to mise gains:
 
-- No shell. Commands run as argument lists, so the workarounds the invoke tasks need for sh and
-  cmd.exe go away: `quote()`, `cd /d` instead of `c.cd`, the pty switch, changing files only
-  through `cmake -E`, and writing the tidy diff to a file because invoke's `in_stream` is slow.
+- No shell. Commands run as argument lists. invoke's `c.run` passes every command through a
+  shell, so shared invoke tasks need workarounds for sh and cmd.exe: quoting every argument,
+  `cd /d` instead of `c.cd`, a pty switch, changing files only through `cmake -E`, and writing
+  large input to a file because invoke's `in_stream` is slow.
 - Checked arguments. mise rejects unknown flags and values outside a flag's `choices` before
   the task starts, and builds `--help` from the usage spec. invoke passes every argument as a
   string, so `--cpus` is converted by hand and a mistyped `--buildtype` reaches Conan.
 - No Python package to install. A repo includes `tasks.toml` from bg-ci at a tag; it needs no
   dev dependency, lockfile entry or virtualenv just to run the tasks.
 - Simpler overrides. A repo replaces a shared task by defining one with the same name, in TOML,
-  Python or shell, instead of `exclude=` plus `ns.add_task`.
+  Python or shell, instead of leaving it out of an invoke collection and adding its own.
 - Room to grow. The same `mise.toml` can pin tool versions (Python, CMake, Ninja), and a repo's
   own tasks can be written in any language.
 
@@ -157,13 +159,14 @@ What moving to mise costs:
 - mise changes quickly and deprecates features (the `arg()`/`option()`/`flag()` templates are
   due to be removed in 2027.5.0), so upgrades need watching.
 - A repo's own Python tasks cannot import the shared code. They get the build dir from
-  `mise run -q build-dir`; with invoke they call `bg_tasks.run`, `bg_tasks.build_dir` and
-  `bg_tasks.cmake.deps` directly.
+  `mise run -q build-dir`; with a shared invoke package they could call its functions
+  directly.
 - Updating the tasks means bumping the include's `ref` in each repo (a tag or a full commit
-  hash); a branch `ref` is cached until `mise cache clear`. With invoke it is a lockfile update.
+  hash); a branch `ref` is cached until `mise cache clear`. With a shared invoke package it
+  would be a lockfile update.
 - Each task's run line still starts `run.py` through `sh` or `cmd`. Only a fixed, quoted path
   goes through it; the exception is a task with no arguments, where mise appends any given to
   the run line and `run.py` rejects them.
 - No `--dry`.
 - Still needs Python 3.11 or newer on `PATH` as `python`.
-- Not yet tried on Windows or macOS, or from GitHub in CI.
+- Not yet tried on Windows or macOS, or in CI.
