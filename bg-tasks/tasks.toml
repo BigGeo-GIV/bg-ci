@@ -1,6 +1,6 @@
 # The shared Conan + CMake tasks. A repo includes this file from its mise.toml; see README.md.
 #
-# Every task runs run.py, which runs the matching function in bgtasks/cmake.py. MISE_TASK_DIR
+# Every task runs run.py, which runs the matching function in cmake_tasks.py. MISE_TASK_DIR
 # is the directory of this file, in mise's cached copy of bg-ci. Arguments reach run.py as
 # usage_* environment variables, never through the shell. A task with no usage spec takes no
 # arguments: mise would append any given to the run line, and run.py rejects them.

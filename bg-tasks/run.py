@@ -6,27 +6,28 @@ environment variables, which the entries below read.
 
 import sys
 
-from bgtasks import arg, cmake, flag, settings
+import cmake_tasks
+from common import arg, flag, settings
 
 TASKS = {
-    "setup": lambda s: cmake.setup(s, ref=arg("ref")),
-    "deps": lambda s: cmake.deps(
+    "setup": lambda s: cmake_tasks.setup(s, ref=arg("ref")),
+    "deps": lambda s: cmake_tasks.deps(
         s,
         preset=arg("preset"),
         buildtype=arg("buildtype"),
         profile=arg("profile"),
         force=arg("force"),
     ),
-    "config": lambda s: cmake.config(
+    "config": lambda s: cmake_tasks.config(
         s,
         preset=arg("preset"),
         ninja=flag("ninja", True),
         install_path=arg("install-path"),
     ),
-    "build": lambda s: cmake.build(
+    "build": lambda s: cmake_tasks.build(
         s, preset=arg("preset"), cpus=arg("cpus"), target=arg("target")
     ),
-    "fullbuild": lambda s: cmake.fullbuild(
+    "fullbuild": lambda s: cmake_tasks.fullbuild(
         s,
         preset=arg("preset"),
         profile=arg("profile"),
@@ -34,21 +35,21 @@ TASKS = {
         cpus=arg("cpus"),
         target=arg("target"),
     ),
-    "test": lambda s: cmake.test(
+    "test": lambda s: cmake_tasks.test(
         s,
         preset=arg("preset"),
         extended=flag("extended"),
         regex=arg("regex"),
         exclude=arg("exclude"),
     ),
-    "tidy": lambda s: cmake.tidy(
+    "tidy": lambda s: cmake_tasks.tidy(
         s, preset=arg("preset"), base=arg("base"), fix=flag("fix")
     ),
-    "format": lambda s: cmake.format(s, check=flag("check")),
-    "clean": lambda s: cmake.clean(s, preset=arg("preset")),
-    "conanclean": cmake.conanclean,
-    "cleanall": cmake.cleanall,
-    "build-dir": lambda s: print(cmake.find_build_dir(s, arg("preset"))),
+    "format": lambda s: cmake_tasks.format(s, check=flag("check")),
+    "clean": lambda s: cmake_tasks.clean(s, preset=arg("preset")),
+    "conanclean": cmake_tasks.conanclean,
+    "cleanall": cmake_tasks.cleanall,
+    "build-dir": lambda s: print(cmake_tasks.find_build_dir(s, arg("preset"))),
 }
 
 

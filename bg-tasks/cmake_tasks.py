@@ -1,7 +1,7 @@
 """The standard Conan + CMake tasks: setup, deps, config, build, fullbuild, test, tidy,
 format, clean.
 
-Each function is one task; ../tasks.toml declares the arguments and ../run.py passes them.
+Each function is one task; tasks.toml declares the arguments and run.py passes them.
 bg-ci's shared workflow runs `setup`, `deps --buildtype`, `config --no-ninja --preset`,
 `build --preset` and `test [--extended]` without a preset. Keep those working.
 """
@@ -9,7 +9,8 @@ bg-ci's shared workflow runs `setup`, `deps --buildtype`, `config --no-ninja --p
 import multiprocessing
 import os
 
-from . import path, preset_or_default, presets, remove, run
+import presets
+from common import path, preset_or_default, remove, run
 
 
 def _run_cmake(s, args):

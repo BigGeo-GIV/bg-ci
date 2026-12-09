@@ -10,7 +10,7 @@ import os
 import shutil
 from contextlib import contextmanager
 
-from . import path
+from common import path
 
 
 def _source_dir(s):

@@ -9,7 +9,7 @@ own tasks next to them.
 The tasks are declared in `tasks.toml`: each has a description, a `usage` spec for its
 arguments, and a `run` line that starts `run.py <task>`. mise parses the arguments and hands
 them to `run.py` as `usage_*` environment variables, never through the shell; `run.py` calls the
-matching function in `bgtasks/cmake.py`. That code runs every command as a list of arguments,
+matching function in `cmake_tasks.py`. That code runs every command as a list of arguments,
 never through a shell, so nothing is ever quoted and the tasks behave the same on Linux, macOS
 and Windows. Files are changed from Python.
 
@@ -108,7 +108,7 @@ BG_PRESETS = '{"Linux": "dev-clang"}'
 
 An environment value is read as JSON if it parses, else as a string. A table (`presets`,
 `conan_profile` when a table) overrides only the platforms it names. The settings and their
-defaults are the fields of `Settings` in `bgtasks/__init__.py`, each with a comment.
+defaults are the fields of `Settings` in `common.py`, each with a comment.
 
 ## In CI
 
