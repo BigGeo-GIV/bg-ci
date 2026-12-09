@@ -1,0 +1,10 @@
+#!/usr/bin/env python
+#MISE description="Print the CMake binary dir 'test' would use, for a repo's own tasks"
+#USAGE flag "--preset <preset>" help="Print build/<preset> (default: the only configured build)"
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
+from bgtasks import arg, cmake, settings
+
+print(cmake.find_build_dir(settings(), arg("preset")))

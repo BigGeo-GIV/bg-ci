@@ -1,0 +1,20 @@
+#!/usr/bin/env python
+#MISE description="Run the tests with CTest (the pre-checkin suite by default)"
+#USAGE long_about "The pre-checkin suite is the tests whose names match the test_pre_regex setting (pre)."
+#USAGE flag "--preset <preset>" help="Test build/<preset> (default: build/ if it is configured, as in CI, else the only configured build under it)"
+#USAGE flag "--extended" help="Run every test instead of the pre-checkin suite"
+#USAGE flag "--regex <regex>" help="Run only tests matching this regex (ctest -R); replaces the pre-checkin filter"
+#USAGE flag "--exclude <regex>" help="Skip tests matching this regex (ctest -E)"
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
+from bgtasks import arg, cmake, flag, settings
+
+cmake.test(
+    settings(),
+    preset=arg("preset"),
+    extended=flag("extended"),
+    regex=arg("regex"),
+    exclude=arg("exclude"),
+)

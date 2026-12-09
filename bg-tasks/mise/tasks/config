@@ -1,0 +1,14 @@
+#!/usr/bin/env python
+#MISE description="Configure the project with CMake (cmake --preset)"
+#USAGE flag "--preset <preset>" help="CMake configure preset (default: platform default)"
+#USAGE flag "--ninja" negate="--no-ninja" default=#true help="Pass -G Ninja (--no-ninja to let the preset choose)"
+#USAGE flag "--install-path <path>" help="CMAKE_INSTALL_PREFIX to configure"
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
+from bgtasks import arg, cmake, flag, settings
+
+cmake.config(
+    settings(), preset=arg("preset"), ninja=flag("ninja", True), install_path=arg("install-path")
+)

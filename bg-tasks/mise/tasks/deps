@@ -1,0 +1,22 @@
+#!/usr/bin/env python
+#MISE description="Install Conan dependencies for a preset's build type"
+#USAGE long_about "Runs `conan install`. The build type is --buildtype if given, else the preset's CMAKE_BUILD_TYPE, else the build_type setting."
+#USAGE flag "--preset <preset>" help="CMake preset whose CMAKE_BUILD_TYPE to install for (default: platform default)"
+#USAGE flag "--buildtype <buildtype>" help="Conan build_type; overrides the preset's" {
+#USAGE   choices "Debug" "Release" "RelWithDebInfo" "MinSizeRel"
+#USAGE }
+#USAGE flag "--profile <profile>" help="Conan profile (default: the conan_profile setting)"
+#USAGE flag "--force <patterns>" help="Comma-separated reference patterns to always build from source (e.g. 'c-ares/*')"
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
+from bgtasks import arg, cmake, settings
+
+cmake.deps(
+    settings(),
+    preset=arg("preset"),
+    buildtype=arg("buildtype"),
+    profile=arg("profile"),
+    force=arg("force"),
+)
