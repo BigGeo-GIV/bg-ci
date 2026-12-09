@@ -3,7 +3,7 @@
 # need 3.11 or newer, newer than Ubuntu 22.04's) and Conan, installed into that Python. Run it as
 # root from a Dockerfile, fetched at the same bg-ci ref as the repo's mise.toml includes:
 #
-#   ADD https://raw.githubusercontent.com/BigGeo-GIV/bg-ci/<ref>/bg-tasks/mise/docker-setup.sh /tmp/
+#   ADD https://raw.githubusercontent.com/BigGeo-GIV/bg-ci/<ref>/bg-tasks/docker-setup.sh /tmp/
 #   RUN sh /tmp/docker-setup.sh
 #   ENV PATH=/root/.local/share/mise/shims:$PATH \
 #       MISE_TRUSTED_CONFIG_PATHS=/<repo dir>

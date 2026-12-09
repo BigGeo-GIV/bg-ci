@@ -27,7 +27,7 @@ experimental = true
 
 [task_config]
 includes = [
-  "git::https://github.com/BigGeo-GIV/bg-ci.git//bg-tasks/mise/tasks.toml?ref=<tag>",
+  "git::https://github.com/BigGeo-GIV/bg-ci.git//bg-tasks/tasks.toml?ref=<tag>",
   # The repo's own tasks; listed last, so they replace shared tasks of the same name.
   ".mise/tasks",
 ]
@@ -143,7 +143,7 @@ same bg-ci ref as the repo's `mise.toml` includes, then puts mise's shims on `PA
 the repo:
 
 ```dockerfile
-ADD https://raw.githubusercontent.com/BigGeo-GIV/bg-ci/<tag>/bg-tasks/mise/docker-setup.sh /tmp/
+ADD https://raw.githubusercontent.com/BigGeo-GIV/bg-ci/<tag>/bg-tasks/docker-setup.sh /tmp/
 RUN sh /tmp/docker-setup.sh
 ENV PATH=/root/.local/share/mise/shims:$PATH \
     MISE_TRUSTED_CONFIG_PATHS=/repo
