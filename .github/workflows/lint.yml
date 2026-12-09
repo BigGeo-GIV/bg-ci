@@ -2,6 +2,12 @@ name: Lint
 
 on:
   workflow_call:
+    inputs:
+      # The mise that runs the repo's format task (its mise.toml, which includes bg-ci's bg-tasks).
+      mise_version:
+        required: false
+        default: "2026.12.6"
+        type: string
     secrets:
       GH_ACCESS:
         required: true
@@ -9,6 +15,8 @@ on:
 jobs:
   lint:
     runs-on: ubuntu-24.04
+    env:
+      MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
 
     steps:
     - uses: actions/checkout@v4
@@ -18,13 +26,18 @@ jobs:
         token: ${{ secrets.GH_ACCESS }}
         submodules: recursive
 
-    - uses: BigGeo-GIV/bg-ci/.github/actions/setup-python@v4.x
+    - uses: BigGeo-GIV/bg-ci/.github/actions/setup-python@v5.x
 
     - name: Install clang-format
       run: pip3 install clang-format==21.1.8
 
+    - name: Install mise
+      uses: jdx/mise-action@v5
+      with:
+        version: ${{ inputs.mise_version }}
+
     - name: clang-format
-      run: cmake -D FORMAT_COMMAND=clang-format -D FIX=YES -P cmake/lint.cmake
+      run: mise run format
 
     - name: Commit and push format
       env:

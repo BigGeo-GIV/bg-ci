@@ -23,6 +23,11 @@ on:
         required: false
         default: false
         type: boolean
+      # The mise that runs the repo's tasks (its mise.toml, which includes bg-ci's bg-tasks).
+      mise_version:
+        required: false
+        default: "2026.12.6"
+        type: string
     secrets:
       GH_ACCESS:
         required: true
@@ -37,7 +42,7 @@ concurrency:
 
 jobs:
   lint:
-    uses: BigGeo-GIV/bg-ci/.github/workflows/lint.yml@v4.x
+    uses: BigGeo-GIV/bg-ci/.github/workflows/lint.yml@v5.x
     secrets: inherit
 
   build-matrix:
@@ -117,6 +122,10 @@ jobs:
       run:
         shell: bash
 
+    env:
+      # mise reads the repo's mise.toml only once it is trusted.
+      MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+
     steps:
     - name: Install llvm clang
       if: runner.os == 'macOS'
@@ -141,7 +150,7 @@ jobs:
       with: { submodules: recursive }
 
     - name: Install Python
-      uses: BigGeo-GIV/bg-ci/.github/actions/setup-python@v4.x
+      uses: BigGeo-GIV/bg-ci/.github/actions/setup-python@v5.x
 
     - name: Install Poetry
       uses: snok/install-poetry@v1
@@ -151,11 +160,16 @@ jobs:
     - name: Install python dependencies
       run: poetry update --no-interaction
 
+    - name: Install mise
+      uses: jdx/mise-action@v5
+      with:
+        version: ${{ inputs.mise_version }}
+
     - name: Dependencies
       run: |
-        invoke setup
+        mise run setup
         conan remote login -p ${{ secrets.JF_ACCESS_TOKEN }} bg-conan github_workflow
-        invoke deps --buildtype Release
+        mise run deps --buildtype Release
         conan upload "*" -r bg-conan -c
 
     - name: Upload to conan
@@ -197,7 +211,7 @@ jobs:
       shell: bash
       run: |
         osAry=($(echo ${{ matrix.os }} | tr "-" "\n")) && os=${osAry[0]}
-        invoke config --no-ninja --preset "ci-${os}"
+        mise run config --no-ninja --preset "ci-${os}"
 
     - name: Restore cache timestamps
       if: inputs.cache_duckdb && steps.duckdb-cache.outputs.cache-hit == 'true'
@@ -207,15 +221,15 @@ jobs:
       shell: bash
       run: |
         osAry=($(echo ${{ matrix.os }} | tr "-" "\n")) && os=${osAry[0]}
-        invoke build --preset ci-${os}
+        mise run build --preset ci-${os}
 
     - name: Tests
       if: matrix.comp[0] == 'clang' && matrix.comp[1] == '18'
       run: |
         if [[ '${{ needs.build-matrix.outputs.extended }}' == 'true' ]]; then
-          invoke test --extended
+          mise run test --extended
         else
-          invoke test
+          mise run test
         fi
 
   build-python:
@@ -235,6 +249,10 @@ jobs:
     defaults:
       run:
         shell: bash
+
+    env:
+      # mise reads the repo's mise.toml only once it is trusted.
+      MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
 
     steps:
     - name: Install llvm clang
@@ -258,7 +276,7 @@ jobs:
       with: { submodules: recursive }
 
     - name: Install Python
-      uses: BigGeo-GIV/bg-ci/.github/actions/setup-python@v4.x
+      uses: BigGeo-GIV/bg-ci/.github/actions/setup-python@v5.x
 
     - name: Install Poetry
       uses: snok/install-poetry@v1
@@ -268,15 +286,20 @@ jobs:
     - name: Install python dependencies
       run: poetry update --no-interaction
 
+    - name: Install mise
+      uses: jdx/mise-action@v5
+      with:
+        version: ${{ inputs.mise_version }}
+
     - name: Dependencies
       run: |
-        invoke setup
+        mise run setup
         conan remote login -p ${{ secrets.JF_ACCESS_TOKEN }} bg-conan github_workflow
-        invoke deps --buildtype Release
+        mise run deps --buildtype Release
 
     - name: Build and test Python
       run: |
-        invoke py.install py.test
+        mise run py:install ::: py:test
 
   on-failure:
     runs-on: ubuntu-24.04
