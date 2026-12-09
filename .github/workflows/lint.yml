@@ -3,13 +3,7 @@ name: Lint
 on:
   workflow_call:
     inputs:
-      # How the format step runs: cmake/lint.cmake directly, or `mise run format` with the
-      # repo's mise.toml (the bg-tasks include), which runs the same script.
-      task_runner:
-        required: false
-        default: invoke
-        type: string
-      # The mise to install when task_runner is mise.
+      # The mise that runs the repo's format task (its mise.toml, which includes bg-ci's bg-tasks).
       mise_version:
         required: false
         default: "2026.12.6"
@@ -25,14 +19,6 @@ jobs:
       MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
 
     steps:
-    - name: Check task_runner
-      if: inputs.task_runner != 'invoke' && inputs.task_runner != 'mise'
-      env:
-        TASK_RUNNER: ${{ inputs.task_runner }}
-      run: |
-        echo "::error::task_runner must be invoke or mise, not '$TASK_RUNNER'"
-        exit 1
-
     - uses: actions/checkout@v4
       with:
         repository: ${{ github.event.pull_request.head.repo.full_name }}
@@ -46,17 +32,11 @@ jobs:
       run: pip3 install clang-format==21.1.8
 
     - name: Install mise
-      if: inputs.task_runner == 'mise'
       uses: jdx/mise-action@v5
       with:
         version: ${{ inputs.mise_version }}
 
     - name: clang-format
-      if: inputs.task_runner != 'mise'
-      run: cmake -D FORMAT_COMMAND=clang-format -D FIX=YES -P cmake/lint.cmake
-
-    - name: clang-format (mise)
-      if: inputs.task_runner == 'mise'
       run: mise run format
 
     - name: Commit and push format

@@ -23,13 +23,7 @@ on:
         required: false
         default: false
         type: boolean
-      # How the jobs run the repo's tasks: `invoke <task>` with the repo's tasks.py, or
-      # `mise run <task>` with the repo's mise.toml (the bg-tasks include).
-      task_runner:
-        required: false
-        default: invoke
-        type: string
-      # The mise to install when task_runner is mise.
+      # The mise that runs the repo's tasks (its mise.toml, which includes bg-ci's bg-tasks).
       mise_version:
         required: false
         default: "2026.12.6"
@@ -59,14 +53,6 @@ jobs:
       extended: ${{ steps.which.outputs.extended }}
 
     steps:
-    - name: Check task_runner
-      if: inputs.task_runner != 'invoke' && inputs.task_runner != 'mise'
-      env:
-        TASK_RUNNER: ${{ inputs.task_runner }}
-      run: |
-        echo "::error::task_runner must be invoke or mise, not '$TASK_RUNNER'"
-        exit 1
-
     - id: which
       env:
         NUMBER:  ${{ github.event.pull_request.number }}
@@ -137,8 +123,6 @@ jobs:
         shell: bash
 
     env:
-      # The command the steps below run the repo's tasks with.
-      TASKS: ${{ inputs.task_runner == 'mise' && 'mise run' || 'invoke' }}
       # mise reads the repo's mise.toml only once it is trusted.
       MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
 
@@ -177,16 +161,15 @@ jobs:
       run: poetry update --no-interaction
 
     - name: Install mise
-      if: inputs.task_runner == 'mise'
       uses: jdx/mise-action@v5
       with:
         version: ${{ inputs.mise_version }}
 
     - name: Dependencies
       run: |
-        $TASKS setup
+        mise run setup
         conan remote login -p ${{ secrets.JF_ACCESS_TOKEN }} bg-conan github_workflow
-        $TASKS deps --buildtype Release
+        mise run deps --buildtype Release
         conan upload "*" -r bg-conan -c
 
     - name: Upload to conan
@@ -228,7 +211,7 @@ jobs:
       shell: bash
       run: |
         osAry=($(echo ${{ matrix.os }} | tr "-" "\n")) && os=${osAry[0]}
-        $TASKS config --no-ninja --preset "ci-${os}"
+        mise run config --no-ninja --preset "ci-${os}"
 
     - name: Restore cache timestamps
       if: inputs.cache_duckdb && steps.duckdb-cache.outputs.cache-hit == 'true'
@@ -238,15 +221,15 @@ jobs:
       shell: bash
       run: |
         osAry=($(echo ${{ matrix.os }} | tr "-" "\n")) && os=${osAry[0]}
-        $TASKS build --preset ci-${os}
+        mise run build --preset ci-${os}
 
     - name: Tests
       if: matrix.comp[0] == 'clang' && matrix.comp[1] == '18'
       run: |
         if [[ '${{ needs.build-matrix.outputs.extended }}' == 'true' ]]; then
-          $TASKS test --extended
+          mise run test --extended
         else
-          $TASKS test
+          mise run test
         fi
 
   build-python:
@@ -268,8 +251,6 @@ jobs:
         shell: bash
 
     env:
-      # The command the steps below run the repo's tasks with.
-      TASKS: ${{ inputs.task_runner == 'mise' && 'mise run' || 'invoke' }}
       # mise reads the repo's mise.toml only once it is trusted.
       MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
 
@@ -306,24 +287,19 @@ jobs:
       run: poetry update --no-interaction
 
     - name: Install mise
-      if: inputs.task_runner == 'mise'
       uses: jdx/mise-action@v5
       with:
         version: ${{ inputs.mise_version }}
 
     - name: Dependencies
       run: |
-        $TASKS setup
+        mise run setup
         conan remote login -p ${{ secrets.JF_ACCESS_TOKEN }} bg-conan github_workflow
-        $TASKS deps --buildtype Release
+        mise run deps --buildtype Release
 
     - name: Build and test Python
       run: |
-        if [[ '${{ inputs.task_runner }}' == 'mise' ]]; then
-          mise run py:install ::: py:test
-        else
-          invoke py.install py.test
-        fi
+        mise run py:install ::: py:test
 
   on-failure:
     runs-on: ubuntu-24.04

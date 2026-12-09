@@ -112,36 +112,28 @@ defaults are the fields of `Settings` in `bgtasks/__init__.py`, each with a comm
 
 ## In CI
 
-bg-ci's shared workflow (`.github/workflows/ci.yml`) runs the tasks with invoke by default. A
-repo on mise sets `task_runner: mise`:
+From v5, bg-ci's shared workflows run the repo's tasks with mise; the invoke versions stay on
+v4.x. A repo calls them as before:
 
 ```yaml
 jobs:
   ci:
-    uses: BigGeo-GIV/bg-ci/.github/workflows/ci.yml@v4.x
-    with:
-      task_runner: mise
+    uses: BigGeo-GIV/bg-ci/.github/workflows/ci.yml@v5.x
+    secrets: inherit
 ```
 
-The jobs then install mise with `jdx/mise-action` (the `mise_version` input pins it) and trust
-the checkout through `MISE_TRUSTED_CONFIG_PATHS`, so no `mise trust` step is needed. The calls
-map one to one:
+The jobs install mise with `jdx/mise-action` (the `mise_version` input pins it) and trust the
+checkout through `MISE_TRUSTED_CONFIG_PATHS`, so no `mise trust` step is needed. They run:
 
-| invoke | mise |
-|---|---|
-| `invoke setup` | `mise run setup` |
-| `invoke deps --buildtype Release` | `mise run deps --buildtype Release` |
-| `invoke config --no-ninja --preset ci-<os>` | `mise run config --no-ninja --preset ci-<os>` |
-| `invoke build --preset ci-<os>` | `mise run build --preset ci-<os>` |
-| `invoke test [--extended]` | `mise run test [--extended]` |
-| `invoke py.install py.test` | `mise run py:install ::: py:test` |
+- `mise run setup` and `mise run deps --buildtype Release`
+- `mise run config --no-ninja --preset ci-<os>` and `mise run build --preset ci-<os>`
+- `mise run test`, or `mise run test --extended` for an extended run
+- with `build_python`, `mise run py:install ::: py:test`: the repo defines `py:install` and
+  `py:test` itself
 
-The shared `lint.yml` takes the same `task_runner` input. With mise, its clang-format step runs
-`mise run format`, which runs the repo's `cmake/lint.cmake` (the `format_script` setting) as the
-invoke mode does; the clang-format version is still the one the workflow installs with pip.
-
-The Python job expects the repo to define `py:install` and `py:test` tasks itself. The jobs still
-install conan with Poetry from the repo's `pyproject.toml`, as they do for invoke.
+`lint.yml` runs `mise run format`, which runs the repo's `cmake/lint.cmake` (the `format_script`
+setting) with the clang-format version the workflow installs with pip. The jobs still install
+conan with Poetry from the repo's `pyproject.toml`.
 
 ## In Docker
 
@@ -163,6 +155,7 @@ Later steps run `mise run <task>`, `python` and `conan` as usual. Its mise versi
 ## Moving a repo from invoke
 
 - Replace `tasks.py` with the include above, and move its settings to `bg-tasks.toml`.
+- Move the repo's calls to bg-ci's workflows from `@v4.x` to `@v5.x`.
 - The repo's own tasks become `[tasks.<name>]` tables in `mise.toml` or files in
   `.mise/tasks/`; give them a `wait_for` to join the order.
 - Choose a preset with `--preset`; a default other than the platform's goes in the `presets`
