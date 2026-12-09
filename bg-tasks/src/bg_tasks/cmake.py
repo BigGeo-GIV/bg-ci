@@ -173,8 +173,14 @@ def test(c, preset=None, extended=False, regex=None, exclude=None):
     if extended and regex is not None:
         raise Exit("--extended runs every test; it cannot be combined with --regex.")
     s = _util.settings(c)
+    test_dir = find_build_dir(s, preset)
+    # A project that calls include(CTest) only in test/ has no CTestTestfile.cmake at the top.
+    if not os.path.isfile(os.path.join(test_dir, "CTestTestfile.cmake")):
+        nested = os.path.join(test_dir, "test")
+        if os.path.isfile(os.path.join(nested, "CTestTestfile.cmake")):
+            test_dir = nested
     command = (
-        f"ctest --test-dir {quote(find_build_dir(s, preset))} "
+        f"ctest --test-dir {quote(test_dir)} "
         f"--output-on-failure --no-tests=error --timeout {s.test_timeout}"
     )
     if s.test_parallel:
