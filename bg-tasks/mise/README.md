@@ -112,3 +112,40 @@ The shared workflow's invoke calls map one to one:
   `.mise/tasks/`.
 - `bg_tasks.build_dir` and `bg_tasks.run` become `mise run -q build-dir` and the repo's own
   `subprocess.run`.
+
+## mise or invoke
+
+What moving to mise gains:
+
+- No shell. Commands run as argument lists, so the workarounds the invoke tasks need for sh and
+  cmd.exe go away: `quote()`, `cd /d` instead of `c.cd`, the pty switch, changing files only
+  through `cmake -E`, and writing the tidy diff to a file because invoke's `in_stream` is slow.
+- Checked arguments. mise rejects unknown flags and values outside a flag's `choices` before
+  the task starts, and builds `--help` from the usage spec. invoke passes every argument as a
+  string, so `--cpus` is converted by hand and a mistyped `--buildtype` reaches Conan.
+- No Python package to install. A repo includes `tasks.toml` from bg-ci at a tag; it needs no
+  dev dependency, lockfile entry or virtualenv just to run the tasks.
+- Simpler overrides. A repo replaces a shared task by defining one with the same name, in TOML,
+  Python or shell, instead of `exclude=` plus `ns.add_task`.
+- Room to grow. The same `mise.toml` can pin tool versions (Python, CMake, Ninja), and a repo's
+  own tasks can be written in any language.
+
+What moving to mise costs:
+
+- Including tasks from a `git::` source is experimental in mise: every repo has to set
+  `experimental = true`, and the feature may change. Pin the mise version in CI.
+- One more tool on every developer machine and CI runner. invoke comes with the Python
+  environment the repos already set up.
+- mise changes quickly and deprecates features (the `arg()`/`option()`/`flag()` templates are
+  due to be removed in 2027.5.0), so upgrades need watching.
+- A repo's own Python tasks cannot import the shared code. They get the build dir from
+  `mise run -q build-dir`; with invoke they call `bg_tasks.run`, `bg_tasks.build_dir` and
+  `bg_tasks.cmake.deps` directly.
+- Updating the tasks means bumping the include's `ref` in each repo (a tag or a full commit
+  hash); a branch `ref` is cached until `mise cache clear`. With invoke it is a lockfile update.
+- Each task's run line still starts `run.py` through `sh` or `cmd`. Only a fixed, quoted path
+  goes through it; the exception is a task with no arguments, where mise appends any given to
+  the run line and `run.py` rejects them.
+- No `--dry`.
+- Still needs Python 3.11 or newer on `PATH` as `python`.
+- Not yet tried on Windows or macOS, or from GitHub in CI.
