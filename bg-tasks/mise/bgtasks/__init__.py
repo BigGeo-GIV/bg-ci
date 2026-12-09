@@ -58,6 +58,9 @@ class Settings:
     test_pre_regex: str = "pre"
     test_timeout: int = 3600
     test_parallel: bool = True
+    # Directory under the build dir that ctest runs in, for a repo that enables testing only in
+    # a subdirectory (bg-core's include(CTest) is in test/).
+    test_dir: str = "."
     # tidy: ref whose merge-base with HEAD is the default --base, and the files it checks.
     tidy_base: str = "origin/HEAD"
     tidy_globs: list[str] = field(default_factory=lambda: ["*.cpp", "*.hpp"])

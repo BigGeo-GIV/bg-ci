@@ -107,8 +107,9 @@ def fullbuild(s, preset=None, profile=None, ninja=True, cpus=None, target=None):
 def test(s, preset=None, extended=False, regex=None, exclude=None):
     if extended and regex is not None:
         fail("--extended runs every test; it cannot be combined with --regex.")
+    test_dir = os.path.normpath(os.path.join(find_build_dir(s, preset), s.test_dir))
     args = [
-        "ctest", "--test-dir", find_build_dir(s, preset),
+        "ctest", "--test-dir", test_dir,
         "--output-on-failure", "--no-tests=error", "--timeout", s.test_timeout,
     ]  # fmt: skip
     if s.test_parallel:
