@@ -22,6 +22,8 @@ The repo's `mise.toml` includes the tasks from bg-ci, pinned to a tag or commit:
 [settings]
 # Including tasks from a git:: source is experimental in mise.
 experimental = true
+# One task at a time, so tasks chained with ::: run in order (see below).
+jobs = 1
 
 [task_config]
 includes = [
@@ -41,8 +43,20 @@ mise run test --extended
 mise run deps --preset dev-unix --force 'c-ares/*'
 ```
 
+Chain tasks with `:::`, each with its own options:
+
+```sh
+mise run build ::: test --extended
+```
+
+mise runs tasks chained with `:::` in parallel unless one depends on another, and the shared
+tasks do not depend on each other, so without `jobs = 1` the tests would start while the build
+is still running. With it, the tasks run one after another in the order given and stop at the
+first that fails.
+
 mise clones the repo once into its cache. A branch `ref` does not pick up new commits until
-`mise cache clear`, so pin a tag or a full commit hash (mise does not accept a short one). The tasks need Python 3.11 or newer on `PATH` as
+`mise cache clear`, so pin a tag or a full commit hash (mise does not accept a short one, and
+mise 2026.3.8 crashes on a commit hash). The tasks need Python 3.11 or newer on `PATH` as
 `python`; a repo can have mise provide it with `[tools] python = "3.12"`.
 
 ### The repo's own tasks
