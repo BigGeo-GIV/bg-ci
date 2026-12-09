@@ -4,6 +4,11 @@
 # is the directory of this file, in mise's cached copy of bg-ci. Arguments reach run.py as
 # usage_* environment variables, never through the shell. A task with no usage spec takes no
 # arguments: mise would append any given to the run line, and run.py rejects them.
+#
+# wait_for orders tasks run together, as in `mise run clean ::: fullbuild ::: test`: each task
+# waits for the tasks before it in clean, setup, deps, config, build (or fullbuild), then test,
+# tidy and build-dir, when they are part of the same run. It never adds them to the run, and
+# tasks it does not order still run in parallel.
 
 [setup]
 description = "Install the shared BigGeo Conan config, which defines the bg-conan remote and bg-profile"
@@ -11,6 +16,7 @@ usage = '''
 long_about "Runs `conan config install` on the bg-conan repo (the conan_config_url setting), at --ref or the conan_config_ref setting if either is given."
 flag "--ref <ref>" help="Branch or tag of the bg-conan config to install (default: its default branch)"
 '''
+wait_for = ["clean", "cleanall", "conanclean"]
 run = 'python "{{env.MISE_TASK_DIR}}/run.py" setup'
 
 [deps]
@@ -24,6 +30,7 @@ flag "--buildtype <buildtype>" help="Conan build_type; overrides the preset's" {
 flag "--profile <profile>" help="Conan profile (default: the conan_profile setting)"
 flag "--force <patterns>" help="Comma-separated reference patterns to always build from source (e.g. 'c-ares/*')"
 '''
+wait_for = ["clean", "cleanall", "conanclean", "setup"]
 run = 'python "{{env.MISE_TASK_DIR}}/run.py" deps'
 
 [config]
@@ -33,6 +40,7 @@ flag "--preset <preset>" help="CMake configure preset (default: platform default
 flag "--ninja" negate="--no-ninja" default=#true help="Pass -G Ninja (--no-ninja to let the preset choose)"
 flag "--install-path <path>" help="CMAKE_INSTALL_PREFIX to configure"
 '''
+wait_for = ["clean", "cleanall", "conanclean", "setup", "deps"]
 run = 'python "{{env.MISE_TASK_DIR}}/run.py" config'
 
 [build]
@@ -42,6 +50,7 @@ flag "--preset <preset>" help="CMake build preset (default: platform default)"
 flag "--cpus <n>" help="Parallel build jobs (default: all cores)"
 flag "--target <target>" help="Build only this target"
 '''
+wait_for = ["clean", "cleanall", "conanclean", "setup", "deps", "config"]
 run = 'python "{{env.MISE_TASK_DIR}}/run.py" build'
 
 [fullbuild]
@@ -53,6 +62,7 @@ flag "--ninja" negate="--no-ninja" default=#true help="Pass -G Ninja"
 flag "--cpus <n>" help="Parallel build jobs (default: all cores)"
 flag "--target <target>" help="Build only this target"
 '''
+wait_for = ["clean", "cleanall", "conanclean", "setup"]
 run = 'python "{{env.MISE_TASK_DIR}}/run.py" fullbuild'
 
 [test]
@@ -64,6 +74,7 @@ flag "--extended" help="Run every test instead of the pre-checkin suite"
 flag "--regex <regex>" help="Run only tests matching this regex (ctest -R); replaces the pre-checkin filter"
 flag "--exclude <regex>" help="Skip tests matching this regex (ctest -E)"
 '''
+wait_for = ["clean", "cleanall", "conanclean", "setup", "deps", "config", "build", "fullbuild"]
 run = 'python "{{env.MISE_TASK_DIR}}/run.py" test'
 
 [tidy]
@@ -73,6 +84,7 @@ flag "--preset <preset>" help="Use build/<preset>'s compile_commands.json (defau
 flag "--base <commit>" help="Commit to diff against (default: merge-base of HEAD and the tidy_base setting, origin/HEAD)"
 flag "--fix" help="Apply clang-tidy's fixes in place, then clang-format the changed files"
 '''
+wait_for = ["clean", "cleanall", "conanclean", "setup", "deps", "config", "build", "fullbuild"]
 run = 'python "{{env.MISE_TASK_DIR}}/run.py" tidy'
 
 [clean]
@@ -95,4 +107,5 @@ description = "Print the CMake binary dir 'test' would use, for a repo's own tas
 usage = '''
 flag "--preset <preset>" help="Print build/<preset> (default: the only configured build)"
 '''
+wait_for = ["clean", "cleanall", "conanclean", "setup", "deps", "config", "build", "fullbuild"]
 run = 'python "{{env.MISE_TASK_DIR}}/run.py" build-dir'

@@ -22,8 +22,6 @@ The repo's `mise.toml` includes the tasks from bg-ci, pinned to a tag or commit:
 [settings]
 # Including tasks from a git:: source is experimental in mise.
 experimental = true
-# One task at a time, so tasks chained with ::: run in order (see below).
-jobs = 1
 
 [task_config]
 includes = [
@@ -46,13 +44,19 @@ mise run deps --preset dev-unix --force 'c-ares/*'
 Chain tasks with `:::`, each with its own options:
 
 ```sh
-mise run build ::: test --extended
+mise run clean ::: fullbuild --preset rel-unix ::: test --preset rel-unix --extended
 ```
 
-mise runs tasks chained with `:::` in parallel unless one depends on another, and the shared
-tasks do not depend on each other, so without `jobs = 1` the tests would start while the build
-is still running. With it, the tasks run one after another in the order given and stop at the
-first that fails.
+mise runs chained tasks in parallel unless one waits for another, so each shared task declares
+the tasks it comes after with `wait_for`: clean (and cleanall, conanclean), then setup, deps,
+config, build (or fullbuild), then test, tidy and build-dir. Chained, they run in that order
+whatever order they are typed in, and a failure stops the tasks waiting on it. `wait_for` never
+adds a task to the run: `mise run test` only tests.
+
+A repo's own tasks join the order with their own `wait_for`, such as `wait_for = ["build"]`.
+Tasks that nothing orders, and chains against the order (`test ::: clean`), run in parallel; a
+repo that wants every chain run one task at a time, in the order typed, can set `jobs = 1`
+under `[settings]` in its `mise.toml`.
 
 mise clones the repo once into its cache. A branch `ref` does not pick up new commits until
 `mise cache clear`, so pin a tag or a full commit hash (mise does not accept a short one, and
