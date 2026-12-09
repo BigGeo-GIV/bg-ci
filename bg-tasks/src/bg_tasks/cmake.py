@@ -9,7 +9,6 @@ When changing them:
   `build --preset` and `test [--extended]` without a preset. Keep those working.
 """
 
-import io
 import multiprocessing
 import os
 
@@ -215,16 +214,17 @@ def tidy(c, preset=None, base=None, fix=False):
     # Some checks fix a header while checking a .cpp, so parallel runs could race on the same
     # header; fixes run serially.
     mode = "-fix -j 1" if fix else "-j 0"
-    # Not a pipe: its status would be clang-tidy-diff's alone, hiding a failed git diff.
-    diff = _util.run(c, s, f"git diff -U0 {diff_args}", hide="out", pty=False).stdout
+    # Not a pipe: its status would be clang-tidy-diff's alone, hiding a failed git diff. Not
+    # in_stream either: invoke feeds that one byte per 10 ms, minutes for a large diff.
+    diff_file = quote(os.path.join(build_dir, "tidy.diff"))
     result = _util.run(
         c,
         s,
+        f"git diff -U0 {diff_args} > {diff_file} && "
         f"clang-tidy-diff -p1 -path {quote(build_dir)} {mode} -quiet "
-        f"-warnings-as-errors={quote('*')}",
+        f"-warnings-as-errors={quote('*')} < {diff_file}",
         warn=fix,
         pty=False,
-        in_stream=io.StringIO(diff),
     )
     if fix:
         files = _util.run(

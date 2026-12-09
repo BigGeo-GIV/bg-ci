@@ -113,8 +113,9 @@ def cmake_e(c, s, command, *args):
 
 
 def run(c, s, cmd, cwd=None, **kwargs):
-    """Run cmd in cwd (default: the repo root); with a pty off Windows unless told otherwise."""
+    """Run cmd in cwd (default: the repo root; a relative cwd is under it); with a pty off
+    Windows unless told otherwise."""
     kwargs.setdefault("pty", not IS_WINDOWS)
     # Not c.cd: it backslash-escapes spaces, which cmd.exe does not understand.
     cd = "cd /d" if IS_WINDOWS else "cd"
-    return c.run(f"{cd} {quote(cwd or s.root)} && {cmd}", **kwargs)
+    return c.run(f"{cd} {quote(path(s, cwd) if cwd else s.root)} && {cmd}", **kwargs)

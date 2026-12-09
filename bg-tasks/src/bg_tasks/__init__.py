@@ -69,5 +69,6 @@ def build_dir(c, preset=None):
 
 
 def run(c, command, cwd=None, **kwargs):
-    """c.run from the repo root (or cwd), with a pty off Windows: how the shared tasks run."""
+    """c.run from the repo root (or cwd, relative to the root), with a pty off Windows: how the
+    shared tasks run."""
     return _util.run(c, _util.settings(c), command, cwd=cwd, **kwargs)
