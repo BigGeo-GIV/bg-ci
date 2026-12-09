@@ -143,6 +143,23 @@ invoke mode does; the clang-format version is still the one the workflow install
 The Python job expects the repo to define `py:install` and `py:test` tasks itself. The jobs still
 install conan with Poetry from the repo's `pyproject.toml`, as they do for invoke.
 
+## In Docker
+
+`docker-setup.sh` sets up a Debian or Ubuntu image to run the tasks: mise, Python 3.12 (the
+tasks need 3.11 or newer, newer than Ubuntu 22.04's) and Conan. A Dockerfile fetches it at the
+same bg-ci ref as the repo's `mise.toml` includes, then puts mise's shims on `PATH` and trusts
+the repo:
+
+```dockerfile
+ADD https://raw.githubusercontent.com/BigGeo-GIV/bg-ci/<tag>/bg-tasks/mise/docker-setup.sh /tmp/
+RUN sh /tmp/docker-setup.sh
+ENV PATH=/root/.local/share/mise/shims:$PATH \
+    MISE_TRUSTED_CONFIG_PATHS=/repo
+```
+
+Later steps run `mise run <task>`, `python` and `conan` as usual. Its mise version matches the
+`mise_version` default of the shared workflows; keep the two in step.
+
 ## Moving a repo from invoke
 
 - Replace `tasks.py` with the include above, and move its settings to `bg-tasks.toml`.
