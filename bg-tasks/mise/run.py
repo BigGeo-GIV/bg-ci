@@ -1,4 +1,4 @@
-"""Run one bg-task: `python run.py <task>`, as the tasks in tasks.toml and extras.toml do.
+"""Run one bg-task: `python run.py <task>`, as the tasks in tasks.toml do.
 
 mise parses each task's arguments from its `usage` spec and passes them as usage_*
 environment variables, which the entries below read.
@@ -42,7 +42,6 @@ TASKS = {
     "conanclean": cmake.conanclean,
     "cleanall": cmake.cleanall,
     "build-dir": lambda s: print(cmake.find_build_dir(s, arg("preset"))),
-    "docs": cmake.docs,
 }
 
 

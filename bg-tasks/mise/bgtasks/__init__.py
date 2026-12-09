@@ -64,7 +64,6 @@ class Settings:
     # format: the repo's CMake script that runs clang-format (cmake/lint.cmake, as bg-ci's
     # lint workflow calls it).
     format_script: str = "cmake/lint.cmake"
-    docs_dir: str = "docs"
 
     @property
     def default_preset(self):

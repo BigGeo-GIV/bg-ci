@@ -1,5 +1,0 @@
-# Opt-in tasks; a repo that wants them includes this file next to tasks.toml.
-
-[docs]
-description = "Build the C++ documentation with poxy (poxy docs, the docs_dir setting)"
-run = 'python "{{env.MISE_TASK_DIR}}/run.py" docs'

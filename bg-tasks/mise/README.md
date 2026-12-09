@@ -6,12 +6,12 @@ Shared [mise](https://mise.jdx.dev/tasks/) tasks for BigGeo's Conan + CMake repo
 A repo includes them from its `mise.toml`, sets its settings in `bg-tasks.toml`, and adds its
 own tasks next to them.
 
-The tasks are declared in `tasks.toml` (and the opt-in ones in `extras.toml`): each has a
-description, a `usage` spec for its arguments, and a `run` line that starts `run.py <task>`.
-mise parses the arguments and hands them to `run.py` as `usage_*` environment variables, never
-through the shell; `run.py` calls the matching function in `bgtasks/cmake.py`. That code runs
-every command as a list of arguments, never through a shell, so nothing is ever quoted and the
-tasks behave the same on Linux, macOS and Windows. Files are changed from Python.
+The tasks are declared in `tasks.toml`: each has a description, a `usage` spec for its
+arguments, and a `run` line that starts `run.py <task>`. mise parses the arguments and hands
+them to `run.py` as `usage_*` environment variables, never through the shell; `run.py` calls the
+matching function in `bgtasks/cmake.py`. That code runs every command as a list of arguments,
+never through a shell, so nothing is ever quoted and the tasks behave the same on Linux, macOS
+and Windows. Files are changed from Python.
 
 The `run` lines find `run.py` through `MISE_TASK_DIR`, the directory of the TOML file that
 defines the task: in a repo that includes the tasks, mise's cached copy of bg-ci.
@@ -28,8 +28,6 @@ experimental = true
 [task_config]
 includes = [
   "git::https://github.com/BigGeo-GIV/bg-ci.git//bg-tasks/mise/tasks.toml?ref=<tag>",
-  # Opt-in tasks (docs):
-  # "git::https://github.com/BigGeo-GIV/bg-ci.git//bg-tasks/mise/extras.toml?ref=<tag>",
   # The repo's own tasks; listed last, so they replace shared tasks of the same name.
   ".mise/tasks",
 ]

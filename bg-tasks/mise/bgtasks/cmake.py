@@ -181,7 +181,3 @@ def conanclean(s):
 def cleanall(s):
     clean(s)
     conanclean(s)
-
-
-def docs(s):
-    run(s, ["poxy", s.docs_dir])
