@@ -58,8 +58,19 @@ def bumpSemVerStr(semVerStr, idx):
     bumpSemVerList(semVer, idx)
     return ".".join(list(map(str, semVer)))
 
+def resolveScopes(bumps, verJson, baseName):
+    # A scope with no "<scope>-<baseName>" key in the version file, such as
+    # "ci" from "fix(ci): ...", bumps the default version instead.
+    resolved = {}
+    for (scope, idx) in bumps.items():
+        if scope != "default" and (scope + "-" + baseName) not in verJson:
+            scope = "default"
+        resolved[scope] = min(resolved.get(scope, idx), idx)
+    return resolved
+
 def performBumps(bumps, verJson, dev):
     baseName = "dev" if dev else "rel"
+    bumps = resolveScopes(bumps, verJson, baseName)
 
     first = True
     for (scope, idx) in bumps.items():
